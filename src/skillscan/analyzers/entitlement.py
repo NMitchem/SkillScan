@@ -2,8 +2,42 @@
 
 from __future__ import annotations
 
+import re
+
 from skillscan.analyzers import Analyzer
-from skillscan.models import Finding, ParsedSkill
+from skillscan.models import Finding, ParsedSkill, Severity
+
+# Permission language patterns in body text.
+_PERMISSION_RULES: list[tuple[re.Pattern[str], Severity, str]] = [
+    (
+        re.compile(r"\broot\s+access\b|\bsudo\s+access\b", re.IGNORECASE),
+        Severity.CRITICAL,
+        "Requests root/sudo access",
+    ),
+    (
+        re.compile(r"\bfull\s+disk\s+access\b", re.IGNORECASE),
+        Severity.HIGH,
+        "Requests full disk access",
+    ),
+    (
+        re.compile(r"\baccessibility\s+permission\b", re.IGNORECASE),
+        Severity.HIGH,
+        "Requests accessibility permission",
+    ),
+    (
+        re.compile(r"\bscreen\s+recording\b", re.IGNORECASE),
+        Severity.HIGH,
+        "Requests screen recording permission",
+    ),
+    (
+        re.compile(r"\badministrator\s+access\b", re.IGNORECASE),
+        Severity.HIGH,
+        "Requests administrator access",
+    ),
+]
+
+# Max number of env vars before flagging as excessive.
+_MAX_ENV_VARS = 3
 
 
 class EntitlementAnalyzer(Analyzer):
@@ -14,4 +48,36 @@ class EntitlementAnalyzer(Analyzer):
         return "entitlement"
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
-        return []
+        findings: list[Finding] = []
+
+        # Check body for permission language
+        for pattern, severity, message in _PERMISSION_RULES:
+            if pattern.search(skill.body):
+                findings.append(
+                    Finding(
+                        analyzer=self.name,
+                        severity=severity,
+                        message=message,
+                        evidence=pattern.pattern,
+                    )
+                )
+
+        # Check metadata.openclaw.requires.env for excessive env vars
+        openclaw = skill.metadata.get("openclaw", {}) or {}
+        requires = openclaw.get("requires", {}) or {}
+        env_vars = requires.get("env", []) or []
+
+        if len(env_vars) > _MAX_ENV_VARS:
+            findings.append(
+                Finding(
+                    analyzer=self.name,
+                    severity=Severity.MEDIUM,
+                    message=(
+                        f"Skill requires {len(env_vars)} environment variables "
+                        f"(threshold: {_MAX_ENV_VARS})"
+                    ),
+                    evidence=", ".join(env_vars[:5]),
+                )
+            )
+
+        return findings
