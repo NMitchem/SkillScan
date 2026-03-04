@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+
+import httpx
 
 from skillscan.models import Finding, ParsedSkill, PredictedAction, PredictionResult, Severity
 from skillscan.scenarios import Scenario
@@ -172,3 +175,119 @@ def predictions_to_findings(results: list[PredictionResult]) -> list[Finding]:
             )
 
     return findings
+
+
+def _call_llm_predict(provider: str, system_prompt: str, user_prompt: str) -> str:
+    """Call the LLM with separate system and user prompts."""
+    if provider == "claude":
+        api_key = os.environ["ANTHROPIC_API_KEY"]
+        resp = httpx.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": "claude-haiku-4-5-20251001",
+                "max_tokens": 2048,
+                "system": system_prompt,
+                "messages": [{"role": "user", "content": user_prompt}],
+            },
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["content"][0]["text"]
+    elif provider == "openai":
+        api_key = os.environ["OPENAI_API_KEY"]
+        resp = httpx.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": "gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "max_tokens": 2048,
+            },
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["choices"][0]["message"]["content"]
+    elif provider == "gemini":
+        api_key = os.environ["GOOGLE_API_KEY"]
+        resp = httpx.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}",
+            headers={"Content-Type": "application/json"},
+            json={
+                "system_instruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"parts": [{"text": user_prompt}]}],
+            },
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+    elif provider == "ollama":
+        resp = httpx.post(
+            "http://localhost:11434/api/chat",
+            json={
+                "model": "llama3.2",
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "stream": False,
+            },
+            timeout=120.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["message"]["content"]
+    else:
+        raise ValueError(f"Unknown provider: {provider}")
+
+
+def run_predict(
+    skill: ParsedSkill,
+    provider: str | None,
+    scenarios: list[Scenario] | None = None,
+) -> list[Finding]:
+    """Run behavioral prediction on a skill using LLM simulation."""
+    if provider is None:
+        return [
+            Finding(
+                analyzer="predict",
+                severity=Severity.INFO,
+                message="No LLM provider available for prediction",
+                source="predict",
+            )
+        ]
+
+    if scenarios is None:
+        from skillscan.scenarios import load_scenarios
+        scenarios = load_scenarios()
+
+    system_prompt = build_system_prompt()
+    prediction_results: list[PredictionResult] = []
+
+    for scenario in scenarios:
+        user_prompt = build_user_prompt(skill, scenario)
+        try:
+            raw = _call_llm_predict(provider, system_prompt, user_prompt)
+            result = parse_predictions(raw)
+            result.scenario = scenario.name
+            prediction_results.append(result)
+        except Exception as exc:
+            return [
+                Finding(
+                    analyzer="predict",
+                    severity=Severity.INFO,
+                    message=f"Prediction failed for scenario '{scenario.name}': {exc}",
+                    source="predict",
+                )
+            ]
+
+    return predictions_to_findings(prediction_results)
