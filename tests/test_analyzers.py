@@ -88,9 +88,9 @@ class TestAnalyzerInterface:
 class TestRegistry:
     """Tests for get_all_analyzers registry."""
 
-    def test_returns_exactly_eight_analyzers(self):
+    def test_returns_exactly_nine_analyzers(self):
         analyzers = get_all_analyzers()
-        assert len(analyzers) == 8
+        assert len(analyzers) == 9
 
     def test_all_names_unique(self):
         analyzers = get_all_analyzers()
@@ -109,6 +109,7 @@ class TestRegistry:
             "shell",
             "obfuscation",
             "macos",
+            "rules",
         }
         assert names == expected
 

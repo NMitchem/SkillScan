@@ -34,6 +34,7 @@ def get_all_analyzers() -> list[Analyzer]:
     from skillscan.analyzers.macos import MacOSAnalyzer
     from skillscan.analyzers.obfuscation import ObfuscationAnalyzer
     from skillscan.analyzers.pattern import PatternAnalyzer
+    from skillscan.analyzers.rules import YAMLRuleAnalyzer
     from skillscan.analyzers.shell import ShellAnalyzer
     from skillscan.analyzers.typosquat import TyposquatAnalyzer
     from skillscan.analyzers.url import URLAnalyzer
@@ -47,4 +48,5 @@ def get_all_analyzers() -> list[Analyzer]:
         ShellAnalyzer(),
         ObfuscationAnalyzer(),
         MacOSAnalyzer(),
+        YAMLRuleAnalyzer(),
     ]
