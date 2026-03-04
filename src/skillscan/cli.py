@@ -220,6 +220,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="LLM provider to use (default: auto-detect)",
     )
 
+    install = sub.add_parser("install", help="Fetch, scan, and install a skill")
+    install.add_argument("source", type=str, help="Path, GitHub URL, or direct URL")
+    install.add_argument("--target", type=str, help="Override install directory")
+    install.add_argument("--threshold", type=float, default=6.0)
+    install.add_argument("--force", action="store_true", help="Install even if scan fails")
+    install.add_argument("--no-color", action="store_true", default=False)
+
     return parser
 
 
@@ -243,6 +250,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "audit":
         return _cmd_audit(args)
+
+    if args.command == "install":
+        return _cmd_install(args)
 
     parser.print_help()
     return 0
@@ -296,6 +306,40 @@ def _cmd_audit(args: argparse.Namespace) -> int:
             print(_format_text(result, use_color=use_color))
 
     return 1 if any_failed else 0
+
+
+def _cmd_install(args: argparse.Namespace) -> int:
+    """Execute the 'install' subcommand."""
+    from skillscan.installer import fetch_skill, detect_install_dir, install_skill
+
+    args.threshold = max(0.0, min(10.0, args.threshold))
+
+    # Fetch
+    try:
+        skill_dir = fetch_skill(args.source)
+    except Exception as e:
+        print(f"Error fetching skill: {e}", file=sys.stderr)
+        return 1
+
+    # Scan
+    skill_path = skill_dir / "SKILL.md"
+    if not skill_path.exists():
+        print(f"Error: no SKILL.md found in {skill_dir}", file=sys.stderr)
+        return 1
+
+    result = _scan_skill(skill_path, args.threshold)
+    use_color = not args.no_color
+    print(_format_text(result, use_color=use_color))
+
+    if not result.passed and not args.force:
+        print("Scan failed. Use --force to install anyway.", file=sys.stderr)
+        return 1
+
+    # Install
+    target = Path(args.target) if args.target else detect_install_dir()
+    installed = install_skill(skill_dir, target)
+    print(f"Installed to {installed}")
+    return 0
 
 
 if __name__ == "__main__":
