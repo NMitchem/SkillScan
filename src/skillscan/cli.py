@@ -164,7 +164,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     audit.add_argument(
         "--format",
-        choices=["text", "json"],
+        choices=["text", "json", "sarif"],
         default="text",
         dest="output_format",
         help="Output format (default: text)",
@@ -261,6 +261,10 @@ def _cmd_audit(args: argparse.Namespace) -> int:
             print(_format_json(results[0]))
         else:
             print(_format_json_array(results))
+    elif args.output_format == "sarif":
+        from skillscan.sarif import format_sarif
+
+        print(format_sarif(results))
     else:
         for result in results:
             print(_format_text(result, use_color=use_color))
