@@ -46,54 +46,53 @@ class ObfuscationAnalyzer(Analyzer):
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
-        texts = [skill.body] + skill.code_blocks
+        text = skill.body
 
-        for text in texts:
-            # Check for base64 decode pipe pattern
-            for match in _BASE64_DECODE_PIPE_RE.finditer(text):
-                findings.append(
-                    Finding(
-                        analyzer=self.name,
-                        severity=Severity.HIGH,
-                        message="base64 decode pipe pattern detected",
-                        evidence=match.group(0),
-                    )
+        # Check for base64 decode pipe pattern
+        for match in _BASE64_DECODE_PIPE_RE.finditer(text):
+            findings.append(
+                Finding(
+                    analyzer=self.name,
+                    severity=Severity.HIGH,
+                    message="base64 decode pipe pattern detected",
+                    evidence=match.group(0),
                 )
+            )
 
-            # Check for long base64-like blobs with high entropy
-            for match in _BASE64_BLOB_RE.finditer(text):
-                blob = match.group(0)
-                entropy = _shannon_entropy(blob)
-                if entropy > 4.0:
-                    findings.append(
-                        Finding(
-                            analyzer=self.name,
-                            severity=Severity.MEDIUM,
-                            message=f"Long base64-like string (entropy={entropy:.2f})",
-                            evidence=blob[:80] + ("..." if len(blob) > 80 else ""),
-                        )
-                    )
-
-            # Check for hex escape sequences
-            for match in _HEX_ESCAPE_RE.finditer(text):
-                findings.append(
-                    Finding(
-                        analyzer=self.name,
-                        severity=Severity.HIGH,
-                        message="Hex escape sequence pattern detected",
-                        evidence=match.group(0),
-                    )
-                )
-
-            # Check for unicode escape sequences
-            for match in _UNICODE_ESCAPE_RE.finditer(text):
+        # Check for long base64-like blobs with high entropy
+        for match in _BASE64_BLOB_RE.finditer(text):
+            blob = match.group(0)
+            entropy = _shannon_entropy(blob)
+            if entropy > 4.0:
                 findings.append(
                     Finding(
                         analyzer=self.name,
                         severity=Severity.MEDIUM,
-                        message="Unicode escape sequence pattern detected",
-                        evidence=match.group(0),
+                        message=f"Long base64-like string (entropy={entropy:.2f})",
+                        evidence=blob[:80] + ("..." if len(blob) > 80 else ""),
                     )
                 )
+
+        # Check for hex escape sequences
+        for match in _HEX_ESCAPE_RE.finditer(text):
+            findings.append(
+                Finding(
+                    analyzer=self.name,
+                    severity=Severity.HIGH,
+                    message="Hex escape sequence pattern detected",
+                    evidence=match.group(0),
+                )
+            )
+
+        # Check for unicode escape sequences
+        for match in _UNICODE_ESCAPE_RE.finditer(text):
+            findings.append(
+                Finding(
+                    analyzer=self.name,
+                    severity=Severity.MEDIUM,
+                    message="Unicode escape sequence pattern detected",
+                    evidence=match.group(0),
+                )
+            )
 
         return findings

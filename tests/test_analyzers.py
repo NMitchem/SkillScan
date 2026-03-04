@@ -26,15 +26,24 @@ def _make_skill(
     name: str = "dummy",
     metadata: dict | None = None,
 ) -> ParsedSkill:
-    """Create a ParsedSkill for testing."""
+    """Create a ParsedSkill for testing.
+
+    If code_blocks are provided but not already in body, they are appended
+    as fenced code blocks to match real parser behavior (body contains
+    the full markdown including code fences).
+    """
+    blocks = code_blocks or []
+    full_body = body
+    for block in blocks:
+        full_body += f"\n```\n{block}\n```\n"
     return ParsedSkill(
         name=name,
         description="A test skill",
         source_path="/tmp/test/SKILL.md",
-        raw_content=body,
+        raw_content=full_body,
         frontmatter={"name": name},
-        body=body,
-        code_blocks=code_blocks or [],
+        body=full_body,
+        code_blocks=blocks,
         urls=urls or [],
         metadata=metadata or {},
     )

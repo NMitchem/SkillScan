@@ -122,7 +122,7 @@ class PatternAnalyzer(Analyzer):
         return "pattern"
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
-        content = skill.body + "\n" + "\n".join(skill.code_blocks)
+        content = skill.body
 
         # Try yara-python first
         yara_findings = _try_yara_scan(content)

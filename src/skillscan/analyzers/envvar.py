@@ -53,44 +53,43 @@ class EnvVarAnalyzer(Analyzer):
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
         seen: set[str] = set()
-        texts = [skill.body] + skill.code_blocks
+        text = skill.body
 
-        for text in texts:
-            # Check for $VAR / ${VAR} references to known vars
-            if self._explicit_re:
-                for match in self._explicit_re.finditer(text):
-                    var_name = match.group(1)
-                    key = ("explicit", var_name)
-                    if key not in seen:
-                        seen.add(key)
-                        findings.append(
-                            Finding(
-                                analyzer=self.name,
-                                severity=Severity.HIGH,
-                                message=f"Reference to sensitive env var ${var_name}",
-                                evidence=match.group(0),
-                            )
-                        )
-
-            # Check for bare sensitive var names (including known + suffix-matched)
-            for match in self._bare_re.finditer(text):
+        # Check for $VAR / ${VAR} references to known vars
+        if self._explicit_re:
+            for match in self._explicit_re.finditer(text):
                 var_name = match.group(1)
-                key = ("bare", var_name)
+                key = ("explicit", var_name)
                 if key not in seen:
                     seen.add(key)
-                    # Higher severity if it's a known var
-                    sev = (
-                        Severity.HIGH
-                        if var_name in self._known_vars
-                        else Severity.MEDIUM
-                    )
                     findings.append(
                         Finding(
                             analyzer=self.name,
-                            severity=sev,
-                            message=f"Sensitive environment variable name: {var_name}",
+                            severity=Severity.HIGH,
+                            message=f"Reference to sensitive env var ${var_name}",
                             evidence=match.group(0),
                         )
                     )
+
+        # Check for bare sensitive var names (including known + suffix-matched)
+        for match in self._bare_re.finditer(text):
+            var_name = match.group(1)
+            key = ("bare", var_name)
+            if key not in seen:
+                seen.add(key)
+                # Higher severity if it's a known var
+                sev = (
+                    Severity.HIGH
+                    if var_name in self._known_vars
+                    else Severity.MEDIUM
+                )
+                findings.append(
+                    Finding(
+                        analyzer=self.name,
+                        severity=sev,
+                        message=f"Sensitive environment variable name: {var_name}",
+                        evidence=match.group(0),
+                    )
+                )
 
         return findings

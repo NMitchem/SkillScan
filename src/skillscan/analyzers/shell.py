@@ -69,20 +69,16 @@ class ShellAnalyzer(Analyzer):
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
-        # Search both body and code blocks
-        texts = [skill.body] + skill.code_blocks
-
-        for text in texts:
-            for line_no, line in enumerate(text.splitlines(), start=1):
-                for pattern, severity, message in _SHELL_RULES:
-                    if pattern.search(line):
-                        findings.append(
-                            Finding(
-                                analyzer=self.name,
-                                severity=severity,
-                                message=message,
-                                evidence=line.strip(),
-                            )
+        for line in skill.body.splitlines():
+            for pattern, severity, message in _SHELL_RULES:
+                if pattern.search(line):
+                    findings.append(
+                        Finding(
+                            analyzer=self.name,
+                            severity=severity,
+                            message=message,
+                            evidence=line.strip(),
                         )
+                    )
 
         return findings

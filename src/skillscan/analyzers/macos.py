@@ -79,19 +79,16 @@ class MacOSAnalyzer(Analyzer):
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
-        texts = [skill.body] + skill.code_blocks
-
-        for text in texts:
-            for line in text.splitlines():
-                for pattern, severity, message in _MACOS_RULES:
-                    if pattern.search(line):
-                        findings.append(
-                            Finding(
-                                analyzer=self.name,
-                                severity=severity,
-                                message=message,
-                                evidence=line.strip(),
-                            )
+        for line in skill.body.splitlines():
+            for pattern, severity, message in _MACOS_RULES:
+                if pattern.search(line):
+                    findings.append(
+                        Finding(
+                            analyzer=self.name,
+                            severity=severity,
+                            message=message,
+                            evidence=line.strip(),
                         )
+                    )
 
         return findings
