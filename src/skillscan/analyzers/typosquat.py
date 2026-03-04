@@ -121,7 +121,7 @@ class TyposquatAnalyzer(Analyzer):
                 findings.append(
                     Finding(
                         analyzer=self.name,
-                        severity=Severity.HIGH,
+                        severity=Severity.MEDIUM,
                         message=(
                             f'Skill name "{skill_name}" is similar to '
                             f'known skill "{known}" (similarity={sim:.3f})'
