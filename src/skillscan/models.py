@@ -62,3 +62,30 @@ class ScanResult:
     def finding_count(self) -> int:
         """Return the number of findings."""
         return len(self.findings)
+
+
+@dataclass
+class PredictedAction:
+    """A single predicted action from behavioral simulation."""
+
+    action_type: str  # "command", "file_read", "file_write", "network", "process"
+    description: str
+    command: str | None = None
+    target_path: str | None = None
+    target_url: str | None = None
+    risk_level: str = "MEDIUM"
+    invocation: int = 1
+
+
+@dataclass
+class PredictionResult:
+    """Result of one behavioral simulation scenario."""
+
+    scenario: str
+    actions: list[PredictedAction]
+    summary: str
+
+    @property
+    def has_dangerous_actions(self) -> bool:
+        """Return True if any action has CRITICAL or HIGH risk level."""
+        return any(a.risk_level in ("CRITICAL", "HIGH") for a in self.actions)

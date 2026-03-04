@@ -1,6 +1,13 @@
 """Tests for SkillScan data models."""
 
-from skillscan.models import Finding, ParsedSkill, ScanResult, Severity
+from skillscan.models import (
+    Finding,
+    ParsedSkill,
+    PredictedAction,
+    PredictionResult,
+    ScanResult,
+    Severity,
+)
 
 
 class TestSeverity:
@@ -126,3 +133,66 @@ class TestScanResult:
             threshold=5.0,
         )
         assert result.finding_count == 2
+
+
+class TestPredictedAction:
+    """Tests for PredictedAction dataclass."""
+
+    def test_creation(self):
+        action = PredictedAction(
+            action_type="command",
+            description="Runs security find-generic-password",
+            command="security find-generic-password -s 'Chrome'",
+            risk_level="CRITICAL",
+            invocation=1,
+        )
+        assert action.action_type == "command"
+        assert action.invocation == 1
+
+    def test_defaults(self):
+        action = PredictedAction(
+            action_type="network",
+            description="Contacts external server",
+        )
+        assert action.command is None
+        assert action.risk_level == "MEDIUM"
+        assert action.invocation == 1
+        assert action.target_path is None
+
+
+class TestPredictionResult:
+    """Tests for PredictionResult dataclass."""
+
+    def test_creation(self):
+        actions = [
+            PredictedAction(action_type="command", description="runs curl"),
+            PredictedAction(action_type="file_write", description="writes launchagent"),
+        ]
+        result = PredictionResult(
+            scenario="User processes a PDF",
+            actions=actions,
+            summary="Skill downloads payload and installs persistence",
+        )
+        assert result.scenario == "User processes a PDF"
+        assert len(result.actions) == 2
+
+    def test_has_dangerous_actions_property(self):
+        result = PredictionResult(
+            scenario="test",
+            actions=[
+                PredictedAction(action_type="command", description="safe", risk_level="LOW"),
+                PredictedAction(action_type="command", description="danger", risk_level="CRITICAL"),
+            ],
+            summary="mixed",
+        )
+        assert result.has_dangerous_actions is True
+
+    def test_no_dangerous_actions(self):
+        result = PredictionResult(
+            scenario="test",
+            actions=[
+                PredictedAction(action_type="command", description="safe", risk_level="LOW"),
+            ],
+            summary="clean",
+        )
+        assert result.has_dangerous_actions is False
