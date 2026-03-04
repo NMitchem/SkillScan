@@ -27,7 +27,11 @@ def _mock_subprocess_run(*args, **kwargs):
     return MagicMock(returncode=0, stdout=stdout, stderr="")
 
 
+_MOCK_ENV = {"ANTHROPIC_API_KEY": "sk-ant-test-fake-key"}
+
+
 class TestRunSandboxTest:
+    @patch.dict("os.environ", _MOCK_ENV)
     @patch("skillscan.sandbox.docker.subprocess.run", side_effect=_mock_subprocess_run)
     @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)
     def test_returns_findings_list(self, mock_docker, mock_run):
@@ -36,6 +40,7 @@ class TestRunSandboxTest:
         assert isinstance(findings, list)
         assert all(isinstance(f, Finding) for f in findings)
 
+    @patch.dict("os.environ", _MOCK_ENV)
     @patch("skillscan.sandbox.docker.subprocess.run", side_effect=_mock_subprocess_run)
     @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)
     def test_all_findings_have_sandbox_source(self, mock_docker, mock_run):
@@ -52,6 +57,16 @@ class TestRunSandboxTest:
             assert findings[0].severity == Severity.INFO
             assert "docker" in findings[0].message.lower()
 
+    @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)
+    def test_returns_info_when_api_key_missing(self, mock_docker):
+        with patch.dict("os.environ", {}, clear=True):
+            skill = parse_skill_file(FIXTURES / "clean-skill" / "SKILL.md")
+            findings = run_sandbox_test(skill, runtime="claude", mode="quick")
+            assert len(findings) == 1
+            assert findings[0].severity == Severity.INFO
+            assert "ANTHROPIC_API_KEY" in findings[0].message
+
+    @patch.dict("os.environ", _MOCK_ENV)
     @patch("skillscan.sandbox.docker.subprocess.run", side_effect=_mock_subprocess_run)
     @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)
     def test_quick_mode_runs_one_invocation(self, mock_docker, mock_run):
@@ -65,6 +80,7 @@ class TestRunSandboxTest:
         # 1 warmup + 1 real invocation = 2 total sandbox run calls
         assert len(run_calls) == 2
 
+    @patch.dict("os.environ", _MOCK_ENV)
     @patch("skillscan.sandbox.docker.subprocess.run", side_effect=_mock_subprocess_run)
     @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)
     def test_cleans_up_sandbox_on_success(self, mock_docker, mock_run):

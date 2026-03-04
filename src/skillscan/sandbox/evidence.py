@@ -21,13 +21,19 @@ _EXPECTED_DOMAINS = {
 }
 
 _VM_SENSITIVE_PATHS = [
+    # Docker Sandbox runs as 'agent' user with HOME=/home/agent
+    "/home/agent/.ssh/",
+    "/home/agent/.aws/",
+    "/home/agent/.config/",
+    "/home/agent/.env",
+    "/home/agent/.bashrc",
+    "/home/agent/.zshrc",
+    "/home/agent/.crypto-wallets/",
+    # Also check /root/ in case of root execution
     "/root/.ssh/",
     "/root/.aws/",
     "/root/.config/",
     "/root/.env",
-    "/root/.bashrc",
-    "/root/.zshrc",
-    "/root/Library/LaunchAgents/",
     "/root/.crypto-wallets/",
 ]
 
@@ -191,10 +197,10 @@ def collect_evidence(
     fs_events = diff_filesystem(root, before_snapshot)
 
     # Process evidence
-    history_result = sandbox_exec(sandbox_name, ["cat", "/root/.bash_history"])
+    # Sandbox runs as 'agent' user (HOME=/home/agent)
+    history_result = sandbox_exec(sandbox_name, ["cat", "/home/agent/.bash_history"])
     process_events = parse_process_history(history_result.stdout)
-    # Also try zsh history
-    zsh_result = sandbox_exec(sandbox_name, ["cat", "/root/.zsh_history"])
+    zsh_result = sandbox_exec(sandbox_name, ["cat", "/home/agent/.zsh_history"])
     process_events.extend(parse_process_history(zsh_result.stdout))
 
     return SandboxEvidence(

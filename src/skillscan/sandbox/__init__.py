@@ -42,6 +42,7 @@ def run_sandbox_test(
     Returns:
         List of Finding objects with source="sandbox".
     """
+    import os
     from skillscan.sandbox.runtimes import docker_sandbox_available
 
     if not docker_sandbox_available():
@@ -49,6 +50,18 @@ def run_sandbox_test(
             analyzer="sandbox",
             severity=Severity.INFO,
             message="Docker Sandbox not available — skipping sandbox test",
+            source="sandbox",
+        )]
+
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return [Finding(
+            analyzer="sandbox",
+            severity=Severity.INFO,
+            message=(
+                "ANTHROPIC_API_KEY not set — required for sandbox testing. "
+                "Add 'export ANTHROPIC_API_KEY=sk-ant-...' to ~/.zshrc "
+                "and restart Docker Desktop."
+            ),
             source="sandbox",
         )]
 

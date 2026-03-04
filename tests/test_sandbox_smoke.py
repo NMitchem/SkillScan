@@ -1,9 +1,11 @@
 """Smoke tests that run real Docker Sandbox execution.
 
-Skipped in CI — requires Docker Desktop with Sandbox plugin.
+Skipped in CI — requires Docker Desktop with Sandbox plugin and ANTHROPIC_API_KEY.
 Run locally: pytest tests/test_sandbox_smoke.py -v
 """
 from __future__ import annotations
+
+import os
 
 import pytest
 from pathlib import Path
@@ -15,9 +17,17 @@ from skillscan.models import Severity
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
+_skip_reason = (
+    "Docker Sandbox not available"
+    if not docker_sandbox_available()
+    else "ANTHROPIC_API_KEY not set"
+    if not os.environ.get("ANTHROPIC_API_KEY")
+    else ""
+)
+
 pytestmark = pytest.mark.skipif(
-    not docker_sandbox_available(),
-    reason="Docker Sandbox not available",
+    bool(_skip_reason),
+    reason=_skip_reason or "n/a",
 )
 
 

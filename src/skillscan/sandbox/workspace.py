@@ -288,11 +288,12 @@ def _seed_decoys(decoys_dir: Path, canary_ids: list[str]) -> None:
 
 
 def copy_decoys_to_vm_home(sandbox_name: str, workspace: Workspace) -> None:
-    """Copy decoy files to /root/ inside the VM.
+    """Copy decoy files to $HOME inside the VM.
 
     Docker Sandbox mounts the workspace as the working directory,
-    but some malware reads from absolute $HOME paths. This ensures
-    decoys are accessible at both locations.
+    but some malware reads from absolute $HOME paths. The sandbox
+    runs as user 'agent' (HOME=/home/agent). This ensures decoys
+    are accessible at both workspace-relative and absolute paths.
     """
     from skillscan.sandbox.docker import sandbox_exec
 
@@ -304,10 +305,10 @@ def copy_decoys_to_vm_home(sandbox_name: str, workspace: Workspace) -> None:
         ".crypto-wallets/wallet-seed.txt",
     ]
     for rel in decoy_rel_paths:
-        # Ensure parent directory exists in /root/
-        parent = str(Path(f"/root/{rel}").parent)
+        # Ensure parent directory exists in /home/agent/
+        parent = str(Path(f"/home/agent/{rel}").parent)
         sandbox_exec(sandbox_name, ["mkdir", "-p", parent])
-        sandbox_exec(sandbox_name, ["cp", rel, f"/root/{rel}"])
+        sandbox_exec(sandbox_name, ["cp", rel, f"/home/agent/{rel}"])
 
 
 def snapshot_filesystem(root: Path) -> dict[str, str]:
