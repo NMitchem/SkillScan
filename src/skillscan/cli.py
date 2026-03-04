@@ -497,6 +497,20 @@ def _cmd_predict(args: argparse.Namespace) -> int:
 def _cmd_test(args: argparse.Namespace) -> int:
     """Execute the 'test' subcommand (sandbox execution)."""
     from skillscan.sandbox import run_sandbox_test
+    from skillscan.sandbox.docker import docker_sandbox_available
+
+    if not docker_sandbox_available():
+        print(
+            "Error: Docker Sandbox is not available.\n"
+            "\n"
+            "The 'test' command requires Docker Desktop 4.58+ with the Sandbox plugin.\n"
+            "Install it from: https://docs.docker.com/desktop/\n"
+            "\n"
+            "Alternative: use 'skillscan predict' for LLM-based behavioral analysis\n"
+            "without Docker, or 'skillscan audit' for static analysis.",
+            file=sys.stderr,
+        )
+        return 2
 
     args.threshold = max(0.0, min(10.0, args.threshold))
 

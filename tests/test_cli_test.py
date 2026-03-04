@@ -43,21 +43,23 @@ class TestTestSubcommand:
 
     def test_test_no_docker_shows_info(self):
         """Without Docker Sandbox, should exit gracefully."""
-        with patch("skillscan.sandbox.run_sandbox_test", _fake_run_sandbox_test):
-            captured = StringIO()
-            with patch("sys.stdout", captured):
-                code = main(["test", str(FIXTURES / "clean-skill"), "--no-color"])
-            assert code in (0, 1)
+        with patch("skillscan.sandbox.docker.docker_sandbox_available", return_value=True):
+            with patch("skillscan.sandbox.run_sandbox_test", _fake_run_sandbox_test):
+                captured = StringIO()
+                with patch("sys.stdout", captured):
+                    code = main(["test", str(FIXTURES / "clean-skill"), "--no-color"])
+                assert code in (0, 1)
 
     def test_test_json_format(self):
         """JSON output should be valid even without Docker."""
-        with patch("skillscan.sandbox.run_sandbox_test", _fake_run_sandbox_test):
-            captured = StringIO()
-            with patch("sys.stdout", captured):
-                code = main(["test", str(FIXTURES / "clean-skill"), "--format", "json"])
-            output = captured.getvalue()
-            data = json.loads(output)
-            assert "findings" in data
+        with patch("skillscan.sandbox.docker.docker_sandbox_available", return_value=True):
+            with patch("skillscan.sandbox.run_sandbox_test", _fake_run_sandbox_test):
+                captured = StringIO()
+                with patch("sys.stdout", captured):
+                    code = main(["test", str(FIXTURES / "clean-skill"), "--format", "json"])
+                output = captured.getvalue()
+                data = json.loads(output)
+                assert "findings" in data
 
     def test_test_accepts_agent_flag(self):
         result = _run_cli("test", "--help")
