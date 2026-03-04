@@ -1,7 +1,11 @@
 """Tests for the predict CLI subcommand."""
 import subprocess
 import sys
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
+
+from skillscan.cli import main
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -50,6 +54,10 @@ class TestScanMetaCommand:
 
     def test_scan_runs_audit(self):
         """scan should at minimum run the audit phase."""
-        result = _run_cli("scan", str(FIXTURES / "clean-skill"), "--no-color")
-        # Should produce output (audit at minimum)
-        assert "PASS" in result.stdout or "FAIL" in result.stdout or result.returncode in (0, 1)
+        with patch("skillscan.sandbox.docker.docker_sandbox_available", return_value=False):
+            captured = StringIO()
+            with patch("sys.stdout", captured):
+                code = main(["scan", str(FIXTURES / "clean-skill"), "--no-color"])
+            output = captured.getvalue()
+            # Should produce output (audit at minimum)
+            assert "PASS" in output or "FAIL" in output or code in (0, 1)

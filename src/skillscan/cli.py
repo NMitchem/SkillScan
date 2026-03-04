@@ -275,6 +275,39 @@ def _build_parser() -> argparse.ArgumentParser:
         default="auto",
     )
 
+    # test subcommand (sandbox execution)
+    test = sub.add_parser("test", help="Run skill in Docker Sandbox and observe behavior")
+    test.add_argument("path", type=str, help="Path to a SKILL.md file or directory")
+    test.add_argument(
+        "--agent",
+        type=str,
+        default="claude",
+        help="Agent runtime(s) to test with, comma-separated (default: claude)",
+    )
+    test.add_argument("--standard", action="store_true", default=False, help="Standard mode: 3 invocations")
+    test.add_argument("--deep", action="store_true", default=False, help="Deep mode: 7 invocations")
+    test.add_argument(
+        "--run-for",
+        type=str,
+        default=None,
+        dest="run_for",
+        help="Run for a specified duration (e.g. 10m, 1h)",
+    )
+    test.add_argument(
+        "--format",
+        choices=["text", "json", "sarif"],
+        default="text",
+        dest="output_format",
+        help="Output format (default: text)",
+    )
+    test.add_argument(
+        "--threshold",
+        type=float,
+        default=6.0,
+        help="Risk score threshold for pass/fail (default: 6.0)",
+    )
+    test.add_argument("--no-color", action="store_true", default=False)
+
     return parser
 
 
@@ -307,6 +340,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "scan":
         return _cmd_scan(args)
+
+    if args.command == "test":
+        return _cmd_test(args)
 
     parser.print_help()
     return 0
@@ -458,6 +494,72 @@ def _cmd_predict(args: argparse.Namespace) -> int:
     return 1 if any_failed else 0
 
 
+def _cmd_test(args: argparse.Namespace) -> int:
+    """Execute the 'test' subcommand (sandbox execution)."""
+    from skillscan.sandbox import run_sandbox_test
+
+    args.threshold = max(0.0, min(10.0, args.threshold))
+
+    target = Path(args.path)
+    if not target.exists():
+        print(f"Error: path does not exist: {target}", file=sys.stderr)
+        return 1
+
+    paths = _resolve_skill_paths(target, is_dir=False)
+    if not paths:
+        print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
+        return 1
+
+    # Determine test mode
+    mode = "quick"
+    if args.deep:
+        mode = "deep"
+    elif args.standard:
+        mode = "standard"
+
+    # Parse agent list
+    runtimes = [r.strip() for r in args.agent.split(",")]
+
+    use_color = not args.no_color
+    any_failed = False
+    results: list[ScanResult] = []
+
+    for skill_path in paths:
+        skill = parse_skill_file(skill_path)
+        all_findings: list[Finding] = []
+
+        for runtime in runtimes:
+            findings = run_sandbox_test(skill, runtime=runtime, mode=mode)
+            all_findings.extend(findings)
+
+        all_findings.sort(key=lambda f: f.severity, reverse=True)
+        risk = score_findings(all_findings)
+        result = ScanResult(
+            skill_name=skill.name,
+            skill_path=str(skill_path),
+            findings=all_findings,
+            risk_score=risk,
+            threshold=args.threshold,
+        )
+        results.append(result)
+        if not result.passed:
+            any_failed = True
+
+    if args.output_format == "json":
+        if len(results) == 1:
+            print(_format_json(results[0]))
+        else:
+            print(_format_json_array(results))
+    elif args.output_format == "sarif":
+        from skillscan.sarif import format_sarif
+        print(format_sarif(results))
+    else:
+        for result in results:
+            print(_format_text(result, use_color=use_color))
+
+    return 1 if any_failed else 0
+
+
 def _cmd_scan(args: argparse.Namespace) -> int:
     """Execute the 'scan' meta-command (audit + predict)."""
     from skillscan.analyzers.llm import _detect_provider
@@ -495,8 +597,21 @@ def _cmd_scan(args: argparse.Namespace) -> int:
             skill = parse_skill_file(skill_path)
             predict_findings = run_predict(skill, provider=provider)
 
+        # Phase 3: Sandbox test (if Docker available)
+        test_findings: list[Finding] = []
+        try:
+            from skillscan.sandbox import run_sandbox_test
+            from skillscan.sandbox.runtimes import docker_sandbox_available
+            if docker_sandbox_available():
+                skill_for_test = parse_skill_file(skill_path)
+                test_findings = run_sandbox_test(skill_for_test, runtime="claude", mode="quick")
+                # Filter out INFO-level "not available" messages
+                test_findings = [f for f in test_findings if f.severity > Severity.INFO]
+        except Exception:
+            pass
+
         # Combine findings
-        combined_findings = audit_result.findings + predict_findings
+        combined_findings = audit_result.findings + predict_findings + test_findings
         combined_findings.sort(key=lambda f: f.severity, reverse=True)
         combined_risk = score_findings(combined_findings)
 
