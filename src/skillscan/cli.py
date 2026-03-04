@@ -405,6 +405,10 @@ def _cmd_predict(args: argparse.Namespace) -> int:
     args.threshold = max(0.0, min(10.0, args.threshold))
 
     target = Path(args.path)
+    if not target.exists():
+        print(f"Error: path does not exist: {target}", file=sys.stderr)
+        return 1
+
     paths = _resolve_skill_paths(target, is_dir=False)
     if not paths:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
@@ -419,32 +423,39 @@ def _cmd_predict(args: argparse.Namespace) -> int:
     if args.scenarios is not None:
         scenarios = scenarios[: args.scenarios]
 
-    all_findings: list[Finding] = []
+    use_color = not args.no_color
+    any_failed = False
+    results: list[ScanResult] = []
+
     for skill_path in paths:
         skill = parse_skill_file(skill_path)
         findings = run_predict(skill, provider=provider, scenarios=scenarios)
-        all_findings.extend(findings)
+        findings.sort(key=lambda f: f.severity, reverse=True)
+        risk = score_findings(findings)
+        result = ScanResult(
+            skill_name=skill.name,
+            skill_path=str(skill_path),
+            findings=findings,
+            risk_score=risk,
+            threshold=args.threshold,
+        )
+        results.append(result)
+        if not result.passed:
+            any_failed = True
 
-    # Score and build result
-    risk = score_findings(all_findings)
-    result = ScanResult(
-        skill_name=paths[0].parent.name if paths else "unknown",
-        skill_path=str(paths[0]) if paths else "",
-        findings=all_findings,
-        risk_score=risk,
-        threshold=args.threshold,
-    )
-
-    use_color = not args.no_color
     if args.output_format == "json":
-        print(_format_json(result))
+        if len(results) == 1:
+            print(_format_json(results[0]))
+        else:
+            print(_format_json_array(results))
     elif args.output_format == "sarif":
         from skillscan.sarif import format_sarif
-        print(format_sarif([result]))
+        print(format_sarif(results))
     else:
-        print(_format_text(result, use_color=use_color))
+        for result in results:
+            print(_format_text(result, use_color=use_color))
 
-    return 1 if not result.passed else 0
+    return 1 if any_failed else 0
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
@@ -465,6 +476,11 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
         return 1
 
+    try:
+        provider = _detect_provider(args.provider)
+    except Exception:
+        provider = None
+
     use_color = not args.no_color
     any_failed = False
     results: list[ScanResult] = []
@@ -474,10 +490,6 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         audit_result = _scan_skill(skill_path, args.threshold)
 
         # Phase 2: Predict (if provider available)
-        try:
-            provider = _detect_provider(args.provider)
-        except Exception:
-            provider = None
         predict_findings: list[Finding] = []
         if provider:
             skill = parse_skill_file(skill_path)
