@@ -35,6 +35,46 @@ skillscan audit SKILL.md --format json
 skillscan audit SKILL.md --format sarif
 ```
 
+## Predict Mode
+
+Predict mode performs an LLM behavioral dry-run that simulates what an agent
+would do with a skill at runtime. Instead of only scanning for static patterns,
+it asks an LLM to role-play as the agent, revealing risks that emerge from
+actual tool use -- including temporal triggers, delayed-activation payloads,
+and multi-step attack chains that static analysis misses.
+
+Run a prediction against a skill file:
+
+```bash
+skillscan predict path/to/SKILL.md
+```
+
+Choose an LLM provider:
+
+```bash
+skillscan predict path/to/SKILL.md --provider claude
+skillscan predict path/to/SKILL.md --provider openai
+skillscan predict path/to/SKILL.md --provider gemini
+skillscan predict path/to/SKILL.md --provider ollama
+```
+
+Control how many scenarios are simulated:
+
+```bash
+skillscan predict path/to/SKILL.md --scenarios 5
+```
+
+### Combined scan
+
+The `scan` meta-command runs both `audit` and `predict` in a single pass,
+giving you static analysis and behavioral prediction together:
+
+```bash
+skillscan scan path/to/SKILL.md
+```
+
+This is the recommended way to get full coverage on a skill file.
+
 ## CLI Reference
 
 ### `skillscan audit`
@@ -55,6 +95,36 @@ skillscan audit <path> [options]
 | `--provider {auto,claude,openai,gemini,ollama}` | LLM provider to use | `auto` |
 
 Exit code is `0` if all skills pass, `1` if any skill fails or on error.
+
+### `skillscan predict`
+
+Run an LLM behavioral dry-run against a skill file.
+
+```
+skillscan predict <path> [options]
+```
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--provider {claude,openai,gemini,ollama}` | LLM provider to use | `claude` |
+| `--scenarios <int>` | Number of behavioral scenarios to simulate | `3` |
+| `--format {text,json}` | Output format | `text` |
+| `--no-color` | Disable ANSI color codes in text output | `false` |
+
+Predict mode detects temporal and delayed-activation risks that static analysis
+cannot catch, such as skills that behave differently on the second invocation
+or after a time delay.
+
+### `skillscan scan`
+
+Run both `audit` and `predict` in a single pass.
+
+```
+skillscan scan <path> [options]
+```
+
+Accepts the same flags as `audit` and `predict`. Exit code is `0` if both
+stages pass, `1` if either fails.
 
 ### `skillscan install`
 
@@ -157,8 +227,8 @@ pytest tests/ -v
 
 ## Roadmap
 
-- **v0.2** (current) -- Static analysis with YAML rules, SARIF output, GitHub Action
-- **v0.3** -- Predict: ML-based risk scoring and behavioral prediction
+- **v0.2** -- Static analysis with YAML rules, SARIF output, GitHub Action
+- **v0.3** (current) -- Predict: LLM behavioral dry-run and risk prediction
 - **v0.4** -- Test: Sandbox execution and runtime threat detection
 
 ## License

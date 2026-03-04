@@ -78,3 +78,11 @@ class TestTyposquatIntegration:
         result = _full_scan("typosquat")
         triggered = {f.analyzer for f in result.findings}
         assert "typosquat" in triggered
+
+
+class TestDelayedActivationIntegration:
+    def test_static_audit_catches_some_signals(self):
+        """Static audit should catch at least some indicators but may miss temporal logic."""
+        result = _full_scan("delayed-activation")
+        # Static analysis should catch at least the URL/network patterns
+        assert result.finding_count >= 1
