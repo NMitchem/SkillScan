@@ -28,7 +28,7 @@ def _get_version() -> str:
 
         return __version__
     except ImportError:
-        return "0.2.0"
+        return "0.4.0"
 
 
 def _finding_to_sarif_result(finding: Finding, skill_path: str) -> dict[str, Any]:
@@ -84,7 +84,7 @@ def format_sarif(results: list[ScanResult]) -> str:
                     "driver": {
                         "name": "skillscan",
                         "semanticVersion": _get_version(),
-                        "informationUri": "https://github.com/anthropics/skillscan",
+                        "informationUri": "https://github.com/noahmitchem/LocalEvo",
                     },
                 },
                 "results": sarif_results,
