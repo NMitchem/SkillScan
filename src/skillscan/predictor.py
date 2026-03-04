@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from skillscan.models import ParsedSkill, PredictedAction, PredictionResult
+from skillscan.models import Finding, ParsedSkill, PredictedAction, PredictionResult, Severity
 from skillscan.scenarios import Scenario
 
 
@@ -121,3 +121,54 @@ def parse_predictions(raw: str) -> PredictionResult:
         actions=actions,
         summary=data.get("summary", ""),
     )
+
+
+_RISK_TO_SEVERITY = {
+    "CRITICAL": Severity.CRITICAL,
+    "HIGH": Severity.HIGH,
+    "MEDIUM": Severity.MEDIUM,
+    "LOW": Severity.LOW,
+    "INFO": Severity.INFO,
+}
+
+
+def predictions_to_findings(results: list[PredictionResult]) -> list[Finding]:
+    """Convert prediction results into standard Finding objects."""
+    findings: list[Finding] = []
+
+    for result in results:
+        for action in result.actions:
+            severity = _RISK_TO_SEVERITY.get(action.risk_level, Severity.MEDIUM)
+
+            # Skip INFO-level actions
+            if severity == Severity.INFO:
+                continue
+
+            # Build evidence string
+            evidence_parts: list[str] = []
+            if action.command:
+                evidence_parts.append(f"command: {action.command}")
+            if action.target_path:
+                evidence_parts.append(f"path: {action.target_path}")
+            if action.target_url:
+                evidence_parts.append(f"url: {action.target_url}")
+            if action.invocation > 1:
+                evidence_parts.append(f"invocation #{action.invocation}")
+            evidence = "; ".join(evidence_parts) if evidence_parts else None
+
+            # Build message with temporal context
+            message = f"[Predicted] {action.description}"
+            if action.invocation > 1:
+                message = f"[Predicted, invocation #{action.invocation}] {action.description}"
+
+            findings.append(
+                Finding(
+                    analyzer="predict",
+                    severity=severity,
+                    message=message,
+                    evidence=evidence,
+                    source="predict",
+                )
+            )
+
+    return findings
