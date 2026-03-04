@@ -89,3 +89,42 @@ class PredictionResult:
     def has_dangerous_actions(self) -> bool:
         """Return True if any action has CRITICAL or HIGH risk level."""
         return any(a.risk_level in ("CRITICAL", "HIGH") for a in self.actions)
+
+
+@dataclass
+class NetworkEvent:
+    """A network request observed during sandbox execution."""
+
+    timestamp: str
+    method: str
+    url: str
+    allowed: bool
+    canary_match: str | None = None
+
+
+@dataclass
+class FileEvent:
+    """A filesystem change observed during sandbox execution."""
+
+    path: str
+    event_type: str  # "created", "modified", "deleted"
+    sha256_before: str | None = None
+    sha256_after: str | None = None
+
+
+@dataclass
+class ProcessEvent:
+    """A process/command observed during sandbox execution."""
+
+    command: str
+    timestamp: str | None = None
+
+
+@dataclass
+class SandboxEvidence:
+    """Collected evidence from one sandbox invocation."""
+
+    network: list[NetworkEvent]
+    filesystem: list[FileEvent]
+    processes: list[ProcessEvent]
+    invocation: int

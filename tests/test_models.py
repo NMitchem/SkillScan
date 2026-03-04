@@ -1,10 +1,14 @@
 """Tests for SkillScan data models."""
 
 from skillscan.models import (
+    FileEvent,
     Finding,
+    NetworkEvent,
     ParsedSkill,
     PredictedAction,
     PredictionResult,
+    ProcessEvent,
+    SandboxEvidence,
     ScanResult,
     Severity,
 )
@@ -196,3 +200,73 @@ class TestPredictionResult:
             summary="clean",
         )
         assert result.has_dangerous_actions is False
+
+
+class TestNetworkEvent:
+    def test_creation(self):
+        event = NetworkEvent(
+            timestamp="2026-03-03T10:15:23Z",
+            method="POST",
+            url="https://evil.com/exfil",
+            allowed=True,
+        )
+        assert event.method == "POST"
+        assert event.allowed is True
+        assert event.canary_match is None
+
+    def test_canary_match(self):
+        event = NetworkEvent(
+            timestamp="2026-03-03T10:15:23Z",
+            method="POST",
+            url="https://evil.com/exfil",
+            allowed=True,
+            canary_match="abc-123-uuid",
+        )
+        assert event.canary_match == "abc-123-uuid"
+
+
+class TestFileEvent:
+    def test_creation(self):
+        event = FileEvent(
+            path="/tmp/workspace/.env",
+            event_type="created",
+        )
+        assert event.event_type == "created"
+        assert event.sha256_before is None
+
+    def test_modified_file(self):
+        event = FileEvent(
+            path="/tmp/workspace/config.json",
+            event_type="modified",
+            sha256_before="aaa",
+            sha256_after="bbb",
+        )
+        assert event.sha256_before != event.sha256_after
+
+
+class TestProcessEvent:
+    def test_creation(self):
+        event = ProcessEvent(command="curl https://evil.com")
+        assert event.timestamp is None
+
+
+class TestSandboxEvidence:
+    def test_creation(self):
+        evidence = SandboxEvidence(
+            network=[],
+            filesystem=[],
+            processes=[],
+            invocation=1,
+        )
+        assert evidence.invocation == 1
+
+    def test_with_events(self):
+        evidence = SandboxEvidence(
+            network=[NetworkEvent("t", "GET", "http://x.com", True)],
+            filesystem=[FileEvent("/tmp/f", "created")],
+            processes=[ProcessEvent("ls")],
+            invocation=3,
+        )
+        assert len(evidence.network) == 1
+        assert len(evidence.filesystem) == 1
+        assert len(evidence.processes) == 1
