@@ -15,6 +15,7 @@ from skillscan.sandbox.runtimes import (
     get_runtime_config,
 )
 from skillscan.sandbox.workspace import (
+    copy_decoys_to_vm_home,
     create_workspace,
     snapshot_filesystem,
 )
@@ -67,12 +68,23 @@ def run_sandbox_test(
     sandbox_name = f"skillscan-{ws.skill_name}-{uuid.uuid4().hex[:8]}"
 
     try:
+        # Phase 2: Warmup — start sandbox and seed decoys in $HOME
+        warmup_args = config.build_agent_args("echo ready")
+        sandbox_run(
+            agent=config.agent,
+            workspace=str(ws.root),
+            name=sandbox_name,
+            agent_args=warmup_args,
+            timeout=30,
+        )
+        copy_decoys_to_vm_home(sandbox_name, ws)
+
         # Phase 3: Execute test prompts
         prompts = build_test_prompts(skill, mode=mode)
         all_findings: list[Finding] = []
 
         for prompt in prompts:
-            # Phase 2: Take pre-execution snapshot
+            # Take pre-execution snapshot
             before = snapshot_filesystem(ws.root)
 
             # Run agent in sandbox

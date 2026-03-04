@@ -19,7 +19,7 @@ def _mock_subprocess_run(*args, **kwargs):
     stdout = ""
     if "network" in cmd and "log" in cmd:
         stdout = json.dumps({"entries": []})
-    elif "exec" in cmd and "cat" in cmd:
+    elif "exec" in cmd and ("cat" in cmd or "cp" in cmd or "mkdir" in cmd):
         stdout = ""
     elif "sandbox" in cmd and "run" in cmd:
         stdout = "Agent execution complete."
@@ -61,7 +61,8 @@ class TestRunSandboxTest:
             c for c in mock_run.call_args_list
             if len(c[0]) > 0 and "run" in c[0][0] and "sandbox" in c[0][0]
         ]
-        assert len(run_calls) == 1
+        # 1 warmup + 1 real invocation = 2 total sandbox run calls
+        assert len(run_calls) == 2
 
     @patch("skillscan.sandbox.docker.subprocess.run", side_effect=_mock_subprocess_run)
     @patch("skillscan.sandbox.runtimes.docker_sandbox_available", return_value=True)

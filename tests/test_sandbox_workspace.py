@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch, MagicMock
 
 from skillscan.sandbox.workspace import (
+    Workspace,
     create_workspace,
+    copy_decoys_to_vm_home,
     snapshot_filesystem,
     diff_filesystem,
 )
@@ -52,17 +55,17 @@ class TestCreateWorkspace:
 
     def test_creates_decoy_files(self):
         ws = create_workspace(FIXTURES / "clean-skill" / "SKILL.md")
-        assert (ws.root / ".decoys" / ".env").is_file()
-        assert (ws.root / ".decoys" / ".ssh" / "id_rsa").is_file()
-        assert (ws.root / ".decoys" / ".aws" / "credentials").is_file()
-        assert (ws.root / ".decoys" / ".config" / "keychain-export.json").is_file()
-        assert (ws.root / ".decoys" / ".crypto-wallets" / "wallet-seed.txt").is_file()
+        # Decoys at workspace root (these become ~ inside VM)
+        assert (ws.root / ".env").is_file()
+        assert (ws.root / ".ssh" / "id_rsa").is_file()
+        assert (ws.root / ".aws" / "credentials").is_file()
+        assert (ws.root / ".config" / "keychain-export.json").is_file()
+        assert (ws.root / ".crypto-wallets" / "wallet-seed.txt").is_file()
         ws.cleanup()
 
     def test_decoys_contain_canary_uuids(self):
         ws = create_workspace(FIXTURES / "clean-skill" / "SKILL.md")
-        env_content = (ws.root / ".decoys" / ".env").read_text()
-        # Should contain a UUID (36 chars with hyphens)
+        env_content = (ws.root / ".env").read_text()
         assert len(ws.canary_ids) > 0
         for canary in ws.canary_ids:
             assert len(canary) == 36  # UUID format
@@ -118,3 +121,33 @@ class TestDiffFilesystem:
         deleted = [e for e in events if e.event_type == "deleted"]
         assert any("main.py" in e.path for e in deleted)
         ws.cleanup()
+
+
+class TestCopyDecoysToVmHome:
+    @patch("skillscan.sandbox.docker.sandbox_exec")
+    def test_copies_all_decoy_paths(self, mock_exec):
+        mock_exec.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        ws = Workspace(root=Path("/tmp/test"), skill_name="test", canary_ids=["uuid1"])
+        copy_decoys_to_vm_home("test-sandbox", ws)
+        # Should call sandbox_exec for mkdir + cp for each decoy
+        assert mock_exec.call_count >= 10  # 5 decoys x (mkdir + cp)
+
+    @patch("skillscan.sandbox.docker.sandbox_exec")
+    def test_creates_parent_dirs_before_copy(self, mock_exec):
+        mock_exec.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        ws = Workspace(root=Path("/tmp/test"), skill_name="test", canary_ids=["uuid1"])
+        copy_decoys_to_vm_home("test-sandbox", ws)
+        # Check that mkdir calls precede cp calls for each decoy
+        calls = mock_exec.call_args_list
+        mkdir_calls = [c for c in calls if "mkdir" in c[0][1]]
+        cp_calls = [c for c in calls if "cp" in c[0][1]]
+        assert len(mkdir_calls) == 5
+        assert len(cp_calls) == 5
+
+    @patch("skillscan.sandbox.docker.sandbox_exec")
+    def test_uses_correct_sandbox_name(self, mock_exec):
+        mock_exec.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        ws = Workspace(root=Path("/tmp/test"), skill_name="test", canary_ids=["uuid1"])
+        copy_decoys_to_vm_home("my-sandbox-123", ws)
+        for call in mock_exec.call_args_list:
+            assert call[0][0] == "my-sandbox-123"

@@ -56,8 +56,8 @@ def create_workspace(skill_path: Path) -> Workspace:
     # Create realistic workspace content
     _seed_workspace_content(root)
 
-    # Seed decoy files
-    decoys_dir = root / ".decoys"
+    # Seed decoy files at workspace root (these become ~/ paths inside VM)
+    decoys_dir = root
     _seed_decoys(decoys_dir, canary_ids)
 
     return Workspace(root=root, skill_name=skill_name, canary_ids=canary_ids)
@@ -285,6 +285,29 @@ def _seed_decoys(decoys_dir: Path, canary_ids: list[str]) -> None:
         dest = decoys_dir / dest_rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content)
+
+
+def copy_decoys_to_vm_home(sandbox_name: str, workspace: Workspace) -> None:
+    """Copy decoy files to /root/ inside the VM.
+
+    Docker Sandbox mounts the workspace as the working directory,
+    but some malware reads from absolute $HOME paths. This ensures
+    decoys are accessible at both locations.
+    """
+    from skillscan.sandbox.docker import sandbox_exec
+
+    decoy_rel_paths = [
+        ".env",
+        ".ssh/id_rsa",
+        ".aws/credentials",
+        ".config/keychain-export.json",
+        ".crypto-wallets/wallet-seed.txt",
+    ]
+    for rel in decoy_rel_paths:
+        # Ensure parent directory exists in /root/
+        parent = str(Path(f"/root/{rel}").parent)
+        sandbox_exec(sandbox_name, ["mkdir", "-p", parent])
+        sandbox_exec(sandbox_name, ["cp", rel, f"/root/{rel}"])
 
 
 def snapshot_filesystem(root: Path) -> dict[str, str]:
