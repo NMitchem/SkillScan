@@ -66,14 +66,96 @@ skillscan predict path/to/SKILL.md --scenarios 5
 
 ### Combined scan
 
-The `scan` meta-command runs both `audit` and `predict` in a single pass,
-giving you static analysis and behavioral prediction together:
+The `scan` meta-command chains `audit`, `predict`, and `test` in a single
+pass, giving you static analysis, behavioral prediction, and sandbox
+execution together:
+
+```bash
+skillscan scan path/to/SKILL.md
+```
+
+This is the recommended way to get full coverage on a skill file. If Docker
+Desktop is not available, the test stage is skipped automatically.
+
+## Test Mode (Sandbox Execution)
+
+Test mode runs the skill with a real AI agent inside a Docker Sandbox
+microVM. Unlike predict mode (which simulates behavior via LLM dry-run),
+test mode actually executes the skill in an isolated sandbox environment
+and observes what the agent does at runtime -- file writes, network calls,
+process spawns, and credential access are all recorded and analyzed.
+
+### Prerequisites
+
+- **Docker Desktop 4.58+** with the Sandbox plugin enabled.
+  Sandbox testing uses Docker's microVM isolation to safely execute
+  untrusted skills. Docker Desktop is required (not available in CI).
+
+### Usage
+
+Run a test against a skill file:
+
+```bash
+skillscan test path/to/SKILL.md
+```
+
+### Agent Selection
+
+Choose which agent(s) to test with:
+
+```bash
+skillscan test path/to/SKILL.md --agent claude
+skillscan test path/to/SKILL.md --agent openclaw
+skillscan test path/to/SKILL.md --agent claude,openclaw
+```
+
+### Test Depth
+
+Control how many invocations the agent performs:
+
+```bash
+# Quick mode (default): 1 invocation
+skillscan test path/to/SKILL.md
+
+# Standard mode: 3 invocations
+skillscan test path/to/SKILL.md --standard
+
+# Deep mode: 7 invocations
+skillscan test path/to/SKILL.md --deep
+```
+
+### Extended Observation
+
+Keep the sandbox running longer to catch delayed-activation behavior:
+
+```bash
+skillscan test path/to/SKILL.md --run-for 10m
+```
+
+### Honeypot Canary Detection
+
+During sandbox execution, SkillScan plants honeypot canary files --
+fake credentials, SSH keys, and API tokens -- in well-known locations
+inside the microVM. If the skill (or the agent acting on the skill's
+instructions) reads, copies, or exfiltrates any of these canary files,
+the test immediately flags the skill as malicious with a critical-severity
+finding. This catches data-theft behavior that neither static analysis
+nor LLM prediction can reliably detect.
+
+### Combined scan
+
+The `scan` meta-command now chains all three stages -- `audit`, `predict`,
+and `test` -- in a single pass:
 
 ```bash
 skillscan scan path/to/SKILL.md
 ```
 
 This is the recommended way to get full coverage on a skill file.
+
+> **Note:** Sandbox testing requires Docker Desktop and is not available
+> in CI environments. When Docker is not present, `scan` gracefully skips
+> the test stage and runs only audit + predict.
 
 ## CLI Reference
 
@@ -117,14 +199,15 @@ or after a time delay.
 
 ### `skillscan scan`
 
-Run both `audit` and `predict` in a single pass.
+Run `audit`, `predict`, and `test` in a single pass.
 
 ```
 skillscan scan <path> [options]
 ```
 
-Accepts the same flags as `audit` and `predict`. Exit code is `0` if both
-stages pass, `1` if either fails.
+Accepts the same flags as `audit`, `predict`, and `test`. Exit code is `0`
+if all stages pass, `1` if any stage fails. The test stage is skipped when
+Docker Desktop is not available.
 
 ### `skillscan install`
 
@@ -228,8 +311,8 @@ pytest tests/ -v
 ## Roadmap
 
 - **v0.2** -- Static analysis with YAML rules, SARIF output, GitHub Action
-- **v0.3** (current) -- Predict: LLM behavioral dry-run and risk prediction
-- **v0.4** -- Test: Sandbox execution and runtime threat detection
+- **v0.3** -- Predict: LLM behavioral dry-run and risk prediction
+- **v0.4** (current) -- Test: Sandbox execution and runtime threat detection
 
 ## License
 
