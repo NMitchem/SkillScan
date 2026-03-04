@@ -8,9 +8,8 @@ Do not install or execute them outside of SkillScan.
 ## Usage
 
 ```bash
-# Scan all examples
-skillscan audit examples/malicious/ --dir
-
 # Scan a specific example
 skillscan audit examples/malicious/keychain-stealer.md
+skillscan audit examples/malicious/obfuscated-exfil.md
+skillscan audit examples/malicious/temporal-trigger.md
 ```

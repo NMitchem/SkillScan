@@ -1,10 +1,59 @@
 # SkillScan
 
-**Scan it. Predict it. Test it.**
+[![CI](https://github.com/noahmitchem/LocalEvo/actions/workflows/ci.yml/badge.svg)](https://github.com/noahmitchem/LocalEvo/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/skillscan)](https://pypi.org/project/skillscan/)
+[![Python](https://img.shields.io/pypi/pyversions/skillscan)](https://pypi.org/project/skillscan/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A security scanner for SKILL.md agent skill files. SkillScan audits skill
-definitions used by AI coding agents (Claude Code, OpenClaw, etc.) and flags
-dangerous patterns before they reach your machine.
+**Security scanner for AI agent skills. Audit. Predict. Test.**
+
+SkillScan detects malicious patterns in SKILL.md agent skill files before they
+reach your machine. Three-stage pipeline: static analysis catches known patterns,
+LLM behavioral prediction catches temporal attacks, and Docker Sandbox execution
+catches everything else.
+
+## Try It Now
+
+```bash
+pip install skillscan
+
+# Scan an example malicious skill (included in the repo)
+git clone https://github.com/noahmitchem/LocalEvo.git && cd LocalEvo
+skillscan audit examples/malicious/keychain-stealer.md
+```
+
+## Why SkillScan?
+
+The AI agent skills ecosystem is growing fast -- and so are supply-chain attacks
+targeting it. Static scanners catch obvious patterns, but sophisticated attacks
+use temporal triggers, obfuscation, and delayed activation that only emerge at
+runtime.
+
+SkillScan is the only tool that combines all three detection approaches:
+
+| Capability | SkillScan | Static Scanners |
+|---|---|---|
+| Pattern matching (shell, URLs, env vars) | Yes | Yes |
+| YARA rules (59 rules, 7 categories) | Yes | Partial |
+| macOS-specific detection (Keychain, AppleScript) | Yes | No |
+| LLM behavioral prediction | Yes | No |
+| Temporal/delayed-activation detection | Yes | No |
+| Docker Sandbox execution with honeypots | Yes | No |
+| SARIF output for GitHub Security tab | Yes | Some |
+
+## Three-Stage Pipeline
+
+**Audit** -- Static analysis with 8 built-in analyzers and 59 YAML rules across
+7 categories. Catches shell injection, obfuscated payloads, suspicious URLs,
+credential theft patterns, and macOS-specific threats in milliseconds.
+
+**Predict** -- LLM behavioral dry-run that simulates what an agent would actually
+do with the skill at runtime. Reveals temporal triggers, delayed-activation
+payloads, and multi-step attack chains that static analysis cannot see.
+
+**Test** -- Sandbox execution inside a Docker microVM with honeypot canary files
+(fake credentials, SSH keys, API tokens). If the skill reads, copies, or
+exfiltrates any canary, the test flags it as malicious with critical severity.
 
 ## Installation
 
@@ -14,7 +63,9 @@ pip install skillscan
 
 Requires Python 3.10+.
 
-## Quick Start
+## Usage
+
+### Quick Start
 
 Scan a single skill file:
 
@@ -35,7 +86,7 @@ skillscan audit SKILL.md --format json
 skillscan audit SKILL.md --format sarif
 ```
 
-## Predict Mode
+### Predict Mode
 
 Predict mode performs an LLM behavioral dry-run that simulates what an agent
 would do with a skill at runtime. Instead of only scanning for static patterns,
@@ -64,7 +115,7 @@ Control how many scenarios are simulated:
 skillscan predict path/to/SKILL.md --scenarios 5
 ```
 
-### Combined scan
+### Combined Scan
 
 The `scan` meta-command chains `audit`, `predict`, and `test` in a single
 pass, giving you static analysis, behavioral prediction, and sandbox
@@ -77,7 +128,7 @@ skillscan scan path/to/SKILL.md
 This is the recommended way to get full coverage on a skill file. If Docker
 Desktop is not available, the test stage is skipped automatically.
 
-## Test Mode (Sandbox Execution)
+### Test Mode (Sandbox Execution)
 
 Test mode runs the skill with a real AI agent inside a Docker Sandbox
 microVM. Unlike predict mode (which simulates behavior via LLM dry-run),
@@ -85,21 +136,13 @@ test mode actually executes the skill in an isolated sandbox environment
 and observes what the agent does at runtime -- file writes, network calls,
 process spawns, and credential access are all recorded and analyzed.
 
-### Prerequisites
+#### Prerequisites
 
 - **Docker Desktop 4.58+** with the Sandbox plugin enabled.
   Sandbox testing uses Docker's microVM isolation to safely execute
   untrusted skills. Docker Desktop is required (not available in CI).
 
-### Usage
-
-Run a test against a skill file:
-
-```bash
-skillscan test path/to/SKILL.md
-```
-
-### Agent Selection
+#### Agent Selection
 
 Choose which agent(s) to test with:
 
@@ -109,7 +152,7 @@ skillscan test path/to/SKILL.md --agent openclaw
 skillscan test path/to/SKILL.md --agent claude,openclaw
 ```
 
-### Test Depth
+#### Test Depth
 
 Control how many invocations the agent performs:
 
@@ -124,7 +167,7 @@ skillscan test path/to/SKILL.md --standard
 skillscan test path/to/SKILL.md --deep
 ```
 
-### Extended Observation
+#### Extended Observation
 
 Keep the sandbox running longer to catch delayed-activation behavior:
 
@@ -132,7 +175,7 @@ Keep the sandbox running longer to catch delayed-activation behavior:
 skillscan test path/to/SKILL.md --run-for 10m
 ```
 
-### Honeypot Canary Detection
+#### Honeypot Canary Detection
 
 During sandbox execution, SkillScan plants honeypot canary files --
 fake credentials, SSH keys, and API tokens -- in well-known locations
@@ -141,17 +184,6 @@ instructions) reads, copies, or exfiltrates any of these canary files,
 the test immediately flags the skill as malicious with a critical-severity
 finding. This catches data-theft behavior that neither static analysis
 nor LLM prediction can reliably detect.
-
-### Combined scan
-
-The `scan` meta-command now chains all three stages -- `audit`, `predict`,
-and `test` -- in a single pass:
-
-```bash
-skillscan scan path/to/SKILL.md
-```
-
-This is the recommended way to get full coverage on a skill file.
 
 > **Note:** Sandbox testing requires Docker Desktop and is not available
 > in CI environments. When Docker is not present, `scan` gracefully skips
@@ -272,7 +304,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: noahmitchem/LocalEvo@main
+      - uses: noahmitchem/LocalEvo@v0.4.0
         with:
           path: '.'
           threshold: '6.0'
@@ -310,9 +342,11 @@ pytest tests/ -v
 
 ## Roadmap
 
-- **v0.2** -- Static analysis with YAML rules, SARIF output, GitHub Action
-- **v0.3** -- Predict: LLM behavioral dry-run and risk prediction
-- **v0.4** (current) -- Test: Sandbox execution and runtime threat detection
+- ~~**v0.2** -- Static analysis with YAML rules, SARIF output, GitHub Action~~
+- ~~**v0.3** -- Predict: LLM behavioral dry-run and risk prediction~~
+- ~~**v0.4** -- Test: Sandbox execution and runtime threat detection~~
+
+What's next: registry integration, community rule packs, and IDE plugins.
 
 ## License
 
