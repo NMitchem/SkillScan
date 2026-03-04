@@ -227,6 +227,54 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument("--force", action="store_true", help="Install even if scan fails")
     install.add_argument("--no-color", action="store_true", default=False)
 
+    # predict subcommand
+    predict = sub.add_parser("predict", help="LLM behavioral dry-run prediction")
+    predict.add_argument("path", type=str, help="Path to a SKILL.md file or directory")
+    predict.add_argument(
+        "--provider",
+        choices=["auto", "claude", "openai", "gemini", "ollama"],
+        default="auto",
+        help="LLM provider to use (default: auto-detect)",
+    )
+    predict.add_argument(
+        "--scenarios",
+        type=int,
+        default=None,
+        help="Number of scenarios to simulate (default: all)",
+    )
+    predict.add_argument(
+        "--format",
+        choices=["text", "json", "sarif"],
+        default="text",
+        dest="output_format",
+        help="Output format (default: text)",
+    )
+    predict.add_argument(
+        "--threshold",
+        type=float,
+        default=6.0,
+        help="Risk score threshold for pass/fail (default: 6.0)",
+    )
+    predict.add_argument("--no-color", action="store_true", default=False)
+
+    # scan meta-command (audit + predict)
+    scan = sub.add_parser("scan", help="Run audit + predict (all available layers)")
+    scan.add_argument("path", type=str, help="Path to a SKILL.md file or directory")
+    scan.add_argument("--dir", action="store_true", default=False)
+    scan.add_argument(
+        "--format",
+        choices=["text", "json", "sarif"],
+        default="text",
+        dest="output_format",
+    )
+    scan.add_argument("--threshold", type=float, default=6.0)
+    scan.add_argument("--no-color", action="store_true", default=False)
+    scan.add_argument(
+        "--provider",
+        choices=["auto", "claude", "openai", "gemini", "ollama"],
+        default="auto",
+    )
+
     return parser
 
 
@@ -253,6 +301,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "install":
         return _cmd_install(args)
+
+    if args.command == "predict":
+        return _cmd_predict(args)
+
+    if args.command == "scan":
+        return _cmd_scan(args)
 
     parser.print_help()
     return 0
@@ -340,6 +394,124 @@ def _cmd_install(args: argparse.Namespace) -> int:
     installed = install_skill(skill_dir, target)
     print(f"Installed to {installed}")
     return 0
+
+
+def _cmd_predict(args: argparse.Namespace) -> int:
+    """Execute the 'predict' subcommand."""
+    from skillscan.analyzers.llm import _detect_provider
+    from skillscan.predictor import run_predict
+    from skillscan.scenarios import load_scenarios
+
+    args.threshold = max(0.0, min(10.0, args.threshold))
+
+    target = Path(args.path)
+    paths = _resolve_skill_paths(target, is_dir=False)
+    if not paths:
+        print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
+        return 1
+
+    try:
+        provider = _detect_provider(args.provider)
+    except Exception:
+        provider = None
+
+    scenarios = load_scenarios()
+    if args.scenarios is not None:
+        scenarios = scenarios[: args.scenarios]
+
+    all_findings: list[Finding] = []
+    for skill_path in paths:
+        skill = parse_skill_file(skill_path)
+        findings = run_predict(skill, provider=provider, scenarios=scenarios)
+        all_findings.extend(findings)
+
+    # Score and build result
+    risk = score_findings(all_findings)
+    result = ScanResult(
+        skill_name=paths[0].parent.name if paths else "unknown",
+        skill_path=str(paths[0]) if paths else "",
+        findings=all_findings,
+        risk_score=risk,
+        threshold=args.threshold,
+    )
+
+    use_color = not args.no_color
+    if args.output_format == "json":
+        print(_format_json(result))
+    elif args.output_format == "sarif":
+        from skillscan.sarif import format_sarif
+        print(format_sarif([result]))
+    else:
+        print(_format_text(result, use_color=use_color))
+
+    return 1 if not result.passed else 0
+
+
+def _cmd_scan(args: argparse.Namespace) -> int:
+    """Execute the 'scan' meta-command (audit + predict)."""
+    from skillscan.analyzers.llm import _detect_provider
+    from skillscan.predictor import run_predict
+    from skillscan.scenarios import load_scenarios
+
+    args.threshold = max(0.0, min(10.0, args.threshold))
+
+    target = Path(args.path)
+    if not target.exists():
+        print(f"Error: path does not exist: {target}", file=sys.stderr)
+        return 1
+
+    paths = _resolve_skill_paths(target, is_dir=args.dir)
+    if not paths:
+        print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
+        return 1
+
+    use_color = not args.no_color
+    any_failed = False
+    results: list[ScanResult] = []
+
+    for skill_path in paths:
+        # Phase 1: Static audit
+        audit_result = _scan_skill(skill_path, args.threshold)
+
+        # Phase 2: Predict (if provider available)
+        try:
+            provider = _detect_provider(args.provider)
+        except Exception:
+            provider = None
+        predict_findings: list[Finding] = []
+        if provider:
+            skill = parse_skill_file(skill_path)
+            predict_findings = run_predict(skill, provider=provider)
+
+        # Combine findings
+        combined_findings = audit_result.findings + predict_findings
+        combined_findings.sort(key=lambda f: f.severity, reverse=True)
+        combined_risk = score_findings(combined_findings)
+
+        combined_result = ScanResult(
+            skill_name=audit_result.skill_name,
+            skill_path=audit_result.skill_path,
+            findings=combined_findings,
+            risk_score=combined_risk,
+            threshold=args.threshold,
+        )
+        results.append(combined_result)
+        if not combined_result.passed:
+            any_failed = True
+
+    if args.output_format == "json":
+        if len(results) == 1:
+            print(_format_json(results[0]))
+        else:
+            print(_format_json_array(results))
+    elif args.output_format == "sarif":
+        from skillscan.sarif import format_sarif
+        print(format_sarif(results))
+    else:
+        for result in results:
+            print(_format_text(result, use_color=use_color))
+
+    return 1 if any_failed else 0
 
 
 if __name__ == "__main__":
