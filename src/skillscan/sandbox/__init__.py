@@ -79,7 +79,7 @@ def run_sandbox_test(
             workspace=str(ws.root),
             name=sandbox_name,
             agent_args=warmup_args,
-            timeout=30,
+            timeout=timeout,
         )
         copy_decoys_to_vm_home(sandbox_name, ws)
 
