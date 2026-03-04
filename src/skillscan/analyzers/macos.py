@@ -79,6 +79,8 @@ class MacOSAnalyzer(Analyzer):
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
+
+        # Phase 1: per-line matching.
         for line in skill.body.splitlines():
             for pattern, severity, message in _MACOS_RULES:
                 if pattern.search(line):
@@ -90,5 +92,27 @@ class MacOSAnalyzer(Analyzer):
                             evidence=line.strip(),
                         )
                     )
+
+        # Phase 2: full-text matching for CRITICAL rules after joining
+        # backslash-newline continuation lines.
+        joined = re.sub(r"\\\n\s*", " ", skill.body)
+        seen = {(f.message, f.evidence) for f in findings}
+
+        for joined_line in joined.splitlines():
+            for pattern, severity, message in _MACOS_RULES:
+                if severity != Severity.CRITICAL:
+                    continue
+                if pattern.search(joined_line):
+                    evidence = joined_line.strip()
+                    if (message, evidence) not in seen:
+                        findings.append(
+                            Finding(
+                                analyzer=self.name,
+                                severity=severity,
+                                message=message,
+                                evidence=evidence,
+                            )
+                        )
+                        seen.add((message, evidence))
 
         return findings

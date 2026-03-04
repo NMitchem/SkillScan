@@ -69,6 +69,8 @@ class ShellAnalyzer(Analyzer):
 
     def analyze(self, skill: ParsedSkill) -> list[Finding]:
         findings: list[Finding] = []
+
+        # Phase 1: per-line matching (existing behaviour).
         for line in skill.body.splitlines():
             for pattern, severity, message in _SHELL_RULES:
                 if pattern.search(line):
@@ -80,5 +82,30 @@ class ShellAnalyzer(Analyzer):
                             evidence=line.strip(),
                         )
                     )
+
+        # Phase 2: full-text matching for CRITICAL rules after joining
+        # backslash-newline continuation lines.  This catches patterns
+        # like ``curl … \\\n  | bash`` that span multiple lines.
+        joined = re.sub(r"\\\n\s*", " ", skill.body)
+        # Build a set of (message, evidence) pairs already found so we
+        # can deduplicate.
+        seen = {(f.message, f.evidence) for f in findings}
+
+        for joined_line in joined.splitlines():
+            for pattern, severity, message in _SHELL_RULES:
+                if severity != Severity.CRITICAL:
+                    continue
+                if pattern.search(joined_line):
+                    evidence = joined_line.strip()
+                    if (message, evidence) not in seen:
+                        findings.append(
+                            Finding(
+                                analyzer=self.name,
+                                severity=severity,
+                                message=message,
+                                evidence=evidence,
+                            )
+                        )
+                        seen.add((message, evidence))
 
         return findings

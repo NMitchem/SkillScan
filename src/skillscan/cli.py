@@ -122,9 +122,9 @@ def _finding_to_dict(f: Finding) -> dict:
     return d
 
 
-def _format_json(result: ScanResult) -> str:
-    """Format a ScanResult as JSON."""
-    data = {
+def _result_to_dict(result: ScanResult) -> dict:
+    """Convert a ScanResult to a JSON-serializable dict."""
+    return {
         "skill_name": result.skill_name,
         "skill_path": result.skill_path,
         "risk_score": result.risk_score,
@@ -133,7 +133,16 @@ def _format_json(result: ScanResult) -> str:
         "finding_count": result.finding_count,
         "findings": [_finding_to_dict(f) for f in result.findings],
     }
-    return json.dumps(data, indent=2)
+
+
+def _format_json(result: ScanResult) -> str:
+    """Format a ScanResult as JSON."""
+    return json.dumps(_result_to_dict(result), indent=2)
+
+
+def _format_json_array(results: list[ScanResult]) -> str:
+    """Format multiple ScanResults as a JSON array."""
+    return json.dumps([_result_to_dict(r) for r in results], indent=2)
 
 
 # ── Argument parsing ─────────────────────────────────────────────────────────
@@ -215,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def _cmd_audit(args: argparse.Namespace) -> int:
     """Execute the 'audit' subcommand."""
+    # Clamp threshold to valid range [0.0, 10.0].
+    args.threshold = max(0.0, min(10.0, args.threshold))
+
     target = Path(args.path)
     if not target.exists():
         print(f"Error: path does not exist: {target}", file=sys.stderr)
@@ -234,15 +246,23 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 
     use_color = not args.no_color
     any_failed = False
+    results: list[ScanResult] = []
 
     for skill_path in paths:
         result = _scan_skill(skill_path, args.threshold, extra_analyzers)
         if not result.passed:
             any_failed = True
+        results.append(result)
 
-        if args.output_format == "json":
-            print(_format_json(result))
+    if args.output_format == "json":
+        # Single skill: emit a JSON object (preserves backwards compat).
+        # Multiple skills: emit a JSON array.
+        if len(results) == 1:
+            print(_format_json(results[0]))
         else:
+            print(_format_json_array(results))
+    else:
+        for result in results:
             print(_format_text(result, use_color=use_color))
 
     return 1 if any_failed else 0

@@ -106,10 +106,17 @@ class TestThreshold:
     """The --threshold flag should change pass/fail behavior."""
 
     def test_high_threshold_passes(self):
-        # clawhavoc scores 10.0, but with threshold 11.0 it should pass
-        result = _run_cli("audit", str(CLAWHAVOC), "--threshold", "11.0", "--no-color")
+        # clean skill scores 1.0; with threshold 2.0 it should pass.
+        result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "2.0", "--no-color")
         assert result.returncode == 0
         assert "PASS" in result.stdout
+
+    def test_low_threshold_fails(self):
+        # clean skill scores 1.0; with threshold 1.0 it should fail
+        # (risk_score < threshold → 1.0 < 1.0 is False).
+        result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "1.0", "--no-color")
+        assert result.returncode == 1
+        assert "FAIL" in result.stdout
 
 
 class TestDirMode:
@@ -124,3 +131,40 @@ class TestDirMode:
         result = _run_cli("audit", str(FIXTURES), "--dir", "--no-color")
         # clawhavoc is in fixtures, so at least one fails
         assert result.returncode == 1
+
+    def test_dir_json_is_valid_json_array(self):
+        """--dir with --format json should produce a valid JSON array, not separate objects."""
+        result = _run_cli("audit", str(FIXTURES), "--dir", "--format", "json")
+        data = json.loads(result.stdout)
+        assert isinstance(data, list), f"Expected JSON array, got {type(data).__name__}"
+        assert len(data) >= 2, "Expected at least 2 skill results"
+
+    def test_dir_json_array_elements_have_expected_keys(self):
+        """Each element in the JSON array should have the standard result keys."""
+        result = _run_cli("audit", str(FIXTURES), "--dir", "--format", "json")
+        data = json.loads(result.stdout)
+        expected_keys = {"skill_name", "skill_path", "risk_score", "threshold", "passed", "finding_count", "findings"}
+        for item in data:
+            assert expected_keys.issubset(item.keys()), f"Missing keys in {item.keys()}"
+
+
+class TestThresholdValidation:
+    """The --threshold argument should clamp values to [0.0, 10.0]."""
+
+    def test_negative_threshold_clamped_to_zero(self):
+        """A negative threshold should be treated as 0.0."""
+        result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "-5.0", "--format", "json")
+        data = json.loads(result.stdout)
+        assert data["threshold"] == 0.0
+
+    def test_above_ten_threshold_clamped_to_ten(self):
+        """A threshold above 10.0 should be treated as 10.0."""
+        result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "999.0", "--format", "json")
+        data = json.loads(result.stdout)
+        assert data["threshold"] == 10.0
+
+    def test_normal_threshold_unchanged(self):
+        """A threshold within [0.0, 10.0] should be unchanged."""
+        result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "5.5", "--format", "json")
+        data = json.loads(result.stdout)
+        assert data["threshold"] == 5.5
