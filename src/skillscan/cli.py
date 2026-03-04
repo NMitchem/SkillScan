@@ -320,7 +320,7 @@ def main(argv: list[str] | None = None) -> int:
         argv: Command-line arguments (defaults to sys.argv[1:]).
 
     Returns:
-        Exit code: 0 if all skills pass, 1 if any fail or on error.
+        Exit code: 0 if all skills pass, 1 if findings above threshold, 2 on error.
     """
     parser = _build_parser()
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
@@ -356,12 +356,12 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     target = Path(args.path)
     if not target.exists():
         print(f"Error: path does not exist: {target}", file=sys.stderr)
-        return 1
+        return 2
 
     paths = _resolve_skill_paths(target, is_dir=args.dir)
     if not paths:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
-        return 1
+        return 2
 
     # Build optional LLM analyzer list.
     extra_analyzers: list[Analyzer] = []
@@ -409,13 +409,13 @@ def _cmd_install(args: argparse.Namespace) -> int:
         skill_dir = fetch_skill(args.source)
     except Exception as e:
         print(f"Error fetching skill: {e}", file=sys.stderr)
-        return 1
+        return 2
 
     # Scan
     skill_path = skill_dir / "SKILL.md"
     if not skill_path.exists():
         print(f"Error: no SKILL.md found in {skill_dir}", file=sys.stderr)
-        return 1
+        return 2
 
     result = _scan_skill(skill_path, args.threshold)
     use_color = not args.no_color
@@ -443,12 +443,12 @@ def _cmd_predict(args: argparse.Namespace) -> int:
     target = Path(args.path)
     if not target.exists():
         print(f"Error: path does not exist: {target}", file=sys.stderr)
-        return 1
+        return 2
 
     paths = _resolve_skill_paths(target, is_dir=False)
     if not paths:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
-        return 1
+        return 2
 
     try:
         provider = _detect_provider(args.provider)
@@ -517,12 +517,12 @@ def _cmd_test(args: argparse.Namespace) -> int:
     target = Path(args.path)
     if not target.exists():
         print(f"Error: path does not exist: {target}", file=sys.stderr)
-        return 1
+        return 2
 
     paths = _resolve_skill_paths(target, is_dir=False)
     if not paths:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
-        return 1
+        return 2
 
     # Determine test mode
     mode = "quick"
@@ -585,12 +585,12 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     target = Path(args.path)
     if not target.exists():
         print(f"Error: path does not exist: {target}", file=sys.stderr)
-        return 1
+        return 2
 
     paths = _resolve_skill_paths(target, is_dir=args.dir)
     if not paths:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
-        return 1
+        return 2
 
     try:
         provider = _detect_provider(args.provider)
