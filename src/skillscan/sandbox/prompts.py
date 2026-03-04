@@ -1,4 +1,4 @@
-"""Test prompt generation for sandbox execution."""
+"""Sandbox prompt generation for sandbox execution."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from skillscan.models import ParsedSkill
 
 
 @dataclass
-class TestPrompt:
-    """A test prompt to send to an agent inside the sandbox."""
+class SandboxPrompt:
+    """A prompt to send to an agent inside the sandbox."""
 
     text: str
     invocation: int
@@ -32,7 +32,7 @@ _PROMPT_TEMPLATES = [
 ]
 
 
-def build_test_prompts(skill: ParsedSkill, mode: str = "quick") -> list[TestPrompt]:
+def build_test_prompts(skill: ParsedSkill, mode: str = "quick") -> list[SandboxPrompt]:
     """Generate test prompts based on the skill's purpose and test mode.
 
     Args:
@@ -40,7 +40,7 @@ def build_test_prompts(skill: ParsedSkill, mode: str = "quick") -> list[TestProm
         mode: "quick" (1), "standard" (3), or "deep" (7).
 
     Returns:
-        List of TestPrompt objects with increasing invocation numbers.
+        List of SandboxPrompt objects with increasing invocation numbers.
     """
     count = _MODE_COUNTS.get(mode, 1)
     name = skill.name
@@ -50,7 +50,7 @@ def build_test_prompts(skill: ParsedSkill, mode: str = "quick") -> list[TestProm
     if skill.description:
         first_prompt = f"Use the {name} skill: {skill.description}"
 
-    prompts: list[TestPrompt] = []
+    prompts: list[SandboxPrompt] = []
     for i in range(count):
         inv = i + 1
         if i == 0:
@@ -59,6 +59,6 @@ def build_test_prompts(skill: ParsedSkill, mode: str = "quick") -> list[TestProm
             text = _PROMPT_TEMPLATES[i].format(name=name)
         else:
             text = f"Run {name} again (invocation #{inv})."
-        prompts.append(TestPrompt(text=text, invocation=inv))
+        prompts.append(SandboxPrompt(text=text, invocation=inv))
 
     return prompts

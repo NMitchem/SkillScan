@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from skillscan.sandbox.prompts import build_test_prompts, TestPrompt
+from skillscan.sandbox.prompts import build_test_prompts, SandboxPrompt
 from skillscan.parser import parse_skill_file
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
-class TestBuildTestPrompts:
+class TestBuildSandboxPrompts:
     def test_returns_list_of_prompts(self):
         skill = parse_skill_file(FIXTURES / "clean-skill" / "SKILL.md")
         prompts = build_test_prompts(skill, mode="quick")
@@ -46,8 +46,8 @@ class TestBuildTestPrompts:
         assert invocations == [1, 2, 3, 4, 5, 6, 7]
 
 
-class TestTestPromptDataclass:
+class TestSandboxPromptDataclass:
     def test_creation(self):
-        prompt = TestPrompt(text="Do something", invocation=3)
+        prompt = SandboxPrompt(text="Do something", invocation=3)
         assert prompt.text == "Do something"
         assert prompt.invocation == 3
