@@ -84,7 +84,7 @@ def format_sarif(results: list[ScanResult]) -> str:
                     "driver": {
                         "name": "skillscan",
                         "semanticVersion": _get_version(),
-                        "informationUri": "https://github.com/noahmitchem/LocalEvo",
+                        "informationUri": "https://github.com/NMitchem/SkillScan",
                     },
                 },
                 "results": sarif_results,

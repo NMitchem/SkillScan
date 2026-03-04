@@ -40,10 +40,10 @@ dev = [
 skillscan = "skillscan.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/noahmitchem/LocalEvo"
-Documentation = "https://github.com/noahmitchem/LocalEvo#readme"
-Issues = "https://github.com/noahmitchem/LocalEvo/issues"
-Changelog = "https://github.com/noahmitchem/LocalEvo/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/NMitchem/SkillScan"
+Documentation = "https://github.com/NMitchem/SkillScan#readme"
+Issues = "https://github.com/NMitchem/SkillScan/issues"
+Changelog = "https://github.com/NMitchem/SkillScan/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/skillscan"]

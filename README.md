@@ -1,6 +1,6 @@
 # SkillScan
 
-[![CI](https://github.com/noahmitchem/LocalEvo/actions/workflows/ci.yml/badge.svg)](https://github.com/noahmitchem/LocalEvo/actions/workflows/ci.yml)
+[![CI](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml/badge.svg)](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/skillscan)](https://pypi.org/project/skillscan/)
 [![Python](https://img.shields.io/pypi/pyversions/skillscan)](https://pypi.org/project/skillscan/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -18,7 +18,7 @@ catches everything else.
 pip install skillscan
 
 # Scan an example malicious skill (included in the repo)
-git clone https://github.com/noahmitchem/LocalEvo.git && cd LocalEvo
+git clone https://github.com/NMitchem/SkillScan.git && cd SkillScan
 skillscan audit examples/malicious/keychain-stealer.md
 ```
 
@@ -304,7 +304,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: noahmitchem/LocalEvo@v0.4.0
+      - uses: NMitchem/SkillScan@v0.4.0
         with:
           path: '.'
           threshold: '6.0'
