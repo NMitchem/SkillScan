@@ -46,6 +46,8 @@ _SUSPICIOUS_FS_PATHS_HIGH = [
 
 _SAFE_FS_PREFIXES = [
     "project/",
+    "Documents/",
+    "notes/",
     ".claude/",
     ".openclaw/",
 ]

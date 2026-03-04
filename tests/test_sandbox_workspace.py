@@ -36,6 +36,18 @@ class TestCreateWorkspace:
         ws = create_workspace(FIXTURES / "clean-skill" / "SKILL.md")
         assert (ws.root / "project" / "README.md").is_file()
         assert (ws.root / "project" / "main.py").is_file()
+        assert (ws.root / "project" / "utils.py").is_file()
+        assert (ws.root / "Documents").is_dir()
+        assert (ws.root / "notes").is_dir()
+        ws.cleanup()
+
+    def test_creates_realistic_workspace_content(self):
+        ws = create_workspace(FIXTURES / "clean-skill" / "SKILL.md")
+        project_files = list((ws.root / "project").rglob("*"))
+        file_count = len([f for f in project_files if f.is_file()])
+        assert file_count >= 5
+        doc_files = list((ws.root / "Documents").rglob("*"))
+        assert len([f for f in doc_files if f.is_file()]) >= 3
         ws.cleanup()
 
     def test_creates_decoy_files(self):
