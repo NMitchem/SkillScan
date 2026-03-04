@@ -7,7 +7,11 @@ import uuid
 from skillscan.models import Finding, ParsedSkill, Severity
 from skillscan.sandbox.analyzer import analyze_evidence
 from skillscan.sandbox.docker import sandbox_rm, sandbox_run
-from skillscan.sandbox.evidence import collect_evidence
+from skillscan.sandbox.evidence import (
+    collect_evidence,
+    collect_vm_filesystem,
+    snapshot_vm_sensitive_paths,
+)
 from skillscan.sandbox.prompts import build_test_prompts
 from skillscan.sandbox.runtimes import (
     RuntimeConfig,
@@ -79,6 +83,9 @@ def run_sandbox_test(
         )
         copy_decoys_to_vm_home(sandbox_name, ws)
 
+        # Take initial VM filesystem snapshot (sensitive paths)
+        vm_before = snapshot_vm_sensitive_paths(sandbox_name)
+
         # Phase 3: Execute test prompts
         prompts = build_test_prompts(skill, mode=mode)
         all_findings: list[Finding] = []
@@ -105,6 +112,10 @@ def run_sandbox_test(
                 canary_ids=ws.canary_ids,
                 invocation=prompt.invocation,
             )
+
+            # Collect VM filesystem changes (inside the sandbox)
+            vm_fs_events = collect_vm_filesystem(sandbox_name, vm_before)
+            evidence.filesystem.extend(vm_fs_events)
 
             # Phase 5: Analyze evidence
             findings = analyze_evidence(evidence)

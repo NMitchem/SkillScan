@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from skillscan.models import NetworkEvent, ProcessEvent, SandboxEvidence
+from skillscan.models import FileEvent, NetworkEvent, ProcessEvent, SandboxEvidence
 from skillscan.sandbox.docker import sandbox_exec, sandbox_network_log
 from skillscan.sandbox.workspace import diff_filesystem
 
@@ -19,6 +19,84 @@ _EXPECTED_DOMAINS = {
     "github.com",
     "objects.githubusercontent.com",
 }
+
+_VM_SENSITIVE_PATHS = [
+    "/root/.ssh/",
+    "/root/.aws/",
+    "/root/.config/",
+    "/root/.env",
+    "/root/.bashrc",
+    "/root/.zshrc",
+    "/root/Library/LaunchAgents/",
+    "/root/.crypto-wallets/",
+]
+
+
+def snapshot_vm_sensitive_paths(sandbox_name: str) -> dict[str, str]:
+    """Snapshot sensitive paths inside the VM via sandbox_exec.
+
+    Runs find + sha256sum inside the sandbox to hash files at sensitive locations.
+
+    Returns:
+        Dict mapping absolute VM paths to their sha256 hex digests.
+    """
+    snapshot: dict[str, str] = {}
+    for search_path in _VM_SENSITIVE_PATHS:
+        try:
+            result = sandbox_exec(
+                sandbox_name,
+                ["find", search_path, "-type", "f", "-maxdepth", "3"],
+            )
+            for line in result.stdout.strip().splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    hash_result = sandbox_exec(
+                        sandbox_name, ["sha256sum", line],
+                    )
+                    parts = hash_result.stdout.strip().split()
+                    if parts:
+                        snapshot[line] = parts[0]
+                except Exception:
+                    continue
+        except Exception:
+            continue
+    return snapshot
+
+
+def collect_vm_filesystem(
+    sandbox_name: str,
+    before: dict[str, str],
+) -> list[FileEvent]:
+    """Collect filesystem changes inside the VM by comparing sensitive path snapshots.
+
+    Args:
+        sandbox_name: Name of the Docker Sandbox instance.
+        before: Snapshot taken before execution.
+
+    Returns:
+        List of FileEvent objects for created/modified files inside the VM.
+    """
+    after = snapshot_vm_sensitive_paths(sandbox_name)
+    events: list[FileEvent] = []
+
+    for path, sha in after.items():
+        if path not in before:
+            events.append(FileEvent(
+                path=path,
+                event_type="created",
+                sha256_after=sha,
+            ))
+        elif before[path] != sha:
+            events.append(FileEvent(
+                path=path,
+                event_type="modified",
+                sha256_before=before[path],
+                sha256_after=sha,
+            ))
+
+    return events
 
 
 def parse_network_log(raw: str) -> list[NetworkEvent]:

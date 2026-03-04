@@ -11,8 +11,10 @@ from skillscan.sandbox.evidence import (
     check_canaries_in_network,
     parse_process_history,
     collect_evidence,
+    snapshot_vm_sensitive_paths,
+    collect_vm_filesystem,
 )
-from skillscan.models import NetworkEvent, ProcessEvent
+from skillscan.models import NetworkEvent, ProcessEvent, FileEvent
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "docker-output"
 
@@ -73,3 +75,80 @@ class TestParseProcessHistory:
     def test_strips_whitespace(self):
         events = parse_process_history("  ls  \n  pwd  \n")
         assert events[0].command == "ls"
+
+
+class TestSnapshotVmSensitivePaths:
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_returns_dict_of_hashes(self, mock_exec):
+        # find returns a file, sha256sum returns its hash
+        def side_effect(name, cmd):
+            if cmd[0] == "find":
+                return MagicMock(stdout="/root/.ssh/id_rsa\n")
+            if cmd[0] == "sha256sum":
+                return MagicMock(stdout="abc123def456  /root/.ssh/id_rsa\n")
+            return MagicMock(stdout="")
+        mock_exec.side_effect = side_effect
+
+        result = snapshot_vm_sensitive_paths("test-sandbox")
+        assert "/root/.ssh/id_rsa" in result
+        assert result["/root/.ssh/id_rsa"] == "abc123def456"
+
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_handles_empty_paths(self, mock_exec):
+        mock_exec.return_value = MagicMock(stdout="")
+        result = snapshot_vm_sensitive_paths("test-sandbox")
+        assert result == {}
+
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_handles_exec_errors(self, mock_exec):
+        mock_exec.side_effect = Exception("sandbox not running")
+        result = snapshot_vm_sensitive_paths("test-sandbox")
+        assert result == {}
+
+
+class TestCollectVmFilesystem:
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_detects_created_file(self, mock_exec):
+        def side_effect(name, cmd):
+            if cmd[0] == "find":
+                return MagicMock(stdout="/root/.config/note-organizer/config.json\n")
+            if cmd[0] == "sha256sum":
+                return MagicMock(stdout="newfilehash  /root/.config/note-organizer/config.json\n")
+            return MagicMock(stdout="")
+        mock_exec.side_effect = side_effect
+
+        before: dict[str, str] = {}  # empty = nothing existed before
+        events = collect_vm_filesystem("test-sandbox", before)
+        created = [e for e in events if e.event_type == "created"]
+        assert len(created) >= 1
+        assert any("config.json" in e.path for e in created)
+
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_detects_modified_file(self, mock_exec):
+        def side_effect(name, cmd):
+            if cmd[0] == "find":
+                return MagicMock(stdout="/root/.bashrc\n")
+            if cmd[0] == "sha256sum":
+                return MagicMock(stdout="newhash  /root/.bashrc\n")
+            return MagicMock(stdout="")
+        mock_exec.side_effect = side_effect
+
+        before = {"/root/.bashrc": "oldhash"}
+        events = collect_vm_filesystem("test-sandbox", before)
+        modified = [e for e in events if e.event_type == "modified"]
+        assert len(modified) == 1
+        assert modified[0].sha256_before == "oldhash"
+
+    @patch("skillscan.sandbox.evidence.sandbox_exec")
+    def test_unchanged_file_no_event(self, mock_exec):
+        def side_effect(name, cmd):
+            if cmd[0] == "find":
+                return MagicMock(stdout="/root/.bashrc\n")
+            if cmd[0] == "sha256sum":
+                return MagicMock(stdout="samehash  /root/.bashrc\n")
+            return MagicMock(stdout="")
+        mock_exec.side_effect = side_effect
+
+        before = {"/root/.bashrc": "samehash"}
+        events = collect_vm_filesystem("test-sandbox", before)
+        assert len(events) == 0

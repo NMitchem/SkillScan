@@ -19,7 +19,8 @@ def _mock_subprocess_run(*args, **kwargs):
     stdout = ""
     if "network" in cmd and "log" in cmd:
         stdout = json.dumps({"entries": []})
-    elif "exec" in cmd and ("cat" in cmd or "cp" in cmd or "mkdir" in cmd):
+    elif "exec" in cmd and ("cat" in cmd or "cp" in cmd or "mkdir" in cmd
+                            or "find" in cmd or "sha256sum" in cmd):
         stdout = ""
     elif "sandbox" in cmd and "run" in cmd:
         stdout = "Agent execution complete."
