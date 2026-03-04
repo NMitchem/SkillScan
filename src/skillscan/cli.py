@@ -8,7 +8,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from skillscan.analyzers import get_all_analyzers
+from skillscan.analyzers import Analyzer, get_all_analyzers
 from skillscan.models import Finding, ScanResult, Severity
 from skillscan.parser import parse_skill_file
 from skillscan.scorer import score_findings
@@ -36,10 +36,16 @@ def _colorize(text: str, code: str, *, use_color: bool = True) -> str:
 
 # ── Scanning ─────────────────────────────────────────────────────────────────
 
-def _scan_skill(path: Path, threshold: float) -> ScanResult:
+def _scan_skill(
+    path: Path,
+    threshold: float,
+    extra_analyzers: list[Analyzer] | None = None,
+) -> ScanResult:
     """Parse a SKILL.md, run all analyzers, and return a ScanResult."""
     skill = parse_skill_file(path)
-    analyzers = get_all_analyzers()
+    analyzers: list[Analyzer] = get_all_analyzers()
+    if extra_analyzers:
+        analyzers.extend(extra_analyzers)
     findings: list[Finding] = []
     for analyzer in analyzers:
         findings.extend(analyzer.analyze(skill))
@@ -166,6 +172,18 @@ def _build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Disable ANSI color codes in text output",
     )
+    audit.add_argument(
+        "--llm",
+        action="store_true",
+        default=False,
+        help="Enable optional LLM-powered analysis",
+    )
+    audit.add_argument(
+        "--provider",
+        choices=["auto", "claude", "openai", "gemini", "ollama"],
+        default="auto",
+        help="LLM provider to use (default: auto-detect)",
+    )
 
     return parser
 
@@ -207,11 +225,18 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         print(f"Error: no SKILL.md files found at {target}", file=sys.stderr)
         return 1
 
+    # Build optional LLM analyzer list.
+    extra_analyzers: list[Analyzer] = []
+    if args.llm:
+        from skillscan.analyzers.llm import LLMAnalyzer
+
+        extra_analyzers.append(LLMAnalyzer(provider=args.provider))
+
     use_color = not args.no_color
     any_failed = False
 
     for skill_path in paths:
-        result = _scan_skill(skill_path, args.threshold)
+        result = _scan_skill(skill_path, args.threshold, extra_analyzers)
         if not result.passed:
             any_failed = True
 
