@@ -22,7 +22,7 @@ _SEVERITY_TO_LEVEL: dict[Severity, str] = {
 
 
 def _get_version() -> str:
-    """Return the SkillScan package version, falling back to '0.2.0'."""
+    """Return the SkillScan package version, falling back to '0.4.0'."""
     try:
         from skillscan import __version__
 
