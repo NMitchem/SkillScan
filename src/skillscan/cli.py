@@ -3,35 +3,31 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
 
 from skillscan.analyzers import Analyzer, get_all_analyzers
 from skillscan.models import Finding, ScanResult, Severity
 from skillscan.parser import parse_skill_file
 from skillscan.scorer import score_findings
 
-# ── ANSI helpers ─────────────────────────────────────────────────────────────
+# ── Rich style helpers ───────────────────────────────────────────────────────
 
-_SEVERITY_COLORS = {
-    Severity.CRITICAL: "\033[91m",  # bright red
-    Severity.HIGH: "\033[31m",      # red
-    Severity.MEDIUM: "\033[33m",    # yellow
-    Severity.LOW: "\033[36m",       # cyan
-    Severity.INFO: "\033[37m",      # white/grey
+_SEVERITY_STYLES = {
+    Severity.CRITICAL: "bold red",
+    Severity.HIGH: "red",
+    Severity.MEDIUM: "yellow",
+    Severity.LOW: "cyan",
+    Severity.INFO: "dim",
 }
-_BOLD = "\033[1m"
-_RESET = "\033[0m"
-_GREEN = "\033[32m"
-_RED = "\033[91m"
-
-
-def _colorize(text: str, code: str, *, use_color: bool = True) -> str:
-    if not use_color:
-        return text
-    return f"{code}{text}{_RESET}"
 
 
 # ── Scanning ─────────────────────────────────────────────────────────────────
@@ -85,32 +81,62 @@ def _resolve_skill_paths(path: Path, *, is_dir: bool) -> list[Path]:
 # ── Text formatting ──────────────────────────────────────────────────────────
 
 def _format_text(result: ScanResult, *, use_color: bool = True) -> str:
-    """Format a ScanResult as a human-readable text report."""
-    lines: list[str] = []
-    sep = "\u2500" * 34  # ────────────────────────────────────
+    """Format a ScanResult as a human-readable text report using rich."""
+    buf = io.StringIO()
+    console = Console(file=buf, no_color=not use_color, width=100)
 
-    lines.append("")
-    lines.append(f"  {_colorize(result.skill_name, _BOLD, use_color=use_color)}")
-    lines.append(f"  {sep}")
+    # ── Findings table ───────────────────────────────────────────────────
+    table = Table(
+        show_header=False,
+        show_edge=False,
+        box=None,
+        padding=(0, 1),
+        expand=False,
+    )
+    table.add_column("severity", min_width=12, no_wrap=True)
+    table.add_column("detail")
 
     for f in result.findings:
         sev_name = f.severity.name
-        color = _SEVERITY_COLORS.get(f.severity, "")
-        label = _colorize(f"{sev_name:<12}", color, use_color=use_color)
-        lines.append(f"  {label} {f.message}")
+        style = _SEVERITY_STYLES.get(f.severity, "")
+        label = Text(f"{sev_name:<12}", style=style)
+        detail = f.message
         if f.evidence:
-            lines.append(f"  {' ' * 13}{f.evidence}")
+            detail += f"\n{' ' * 12} {f.evidence}"
+        table.add_row(label, detail)
 
-    lines.append("")
+    # ── Summary panel ────────────────────────────────────────────────────
     verdict = "PASS" if result.passed else "FAIL"
-    verdict_color = _GREEN if result.passed else _RED
+    verdict_style = "green" if result.passed else "bold red"
     score_str = f"Risk: {result.risk_score:.1f}/10"
-    verdict_str = _colorize(verdict, verdict_color, use_color=use_color)
-    lines.append(f"  {score_str} \u2014 {verdict_str}")
-    lines.append(f"  {result.finding_count} finding{'s' if result.finding_count != 1 else ''}")
-    lines.append("")
+    finding_str = (
+        f"{result.finding_count} finding"
+        f"{'s' if result.finding_count != 1 else ''}"
+    )
 
-    return "\n".join(lines)
+    verdict_text = Text(verdict, style=verdict_style)
+    summary = Text()
+    summary.append(score_str)
+    summary.append(" \u2014 ")
+    summary.append_text(verdict_text)
+    summary.append(f"\n{finding_str}")
+
+    panel = Panel(
+        summary,
+        title=result.skill_name,
+        title_align="left",
+        expand=False,
+    )
+
+    # ── Render ───────────────────────────────────────────────────────────
+    console.print()
+    if result.findings:
+        console.print(table)
+        console.print()
+    console.print(panel)
+    console.print()
+
+    return buf.getvalue()
 
 
 # ── JSON formatting ──────────────────────────────────────────────────────────
