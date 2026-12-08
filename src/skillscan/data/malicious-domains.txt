@@ -1,3 +1,0 @@
-openclawcli.vercel.app
-clawdbot-cli.vercel.app
-socifiapp.com
