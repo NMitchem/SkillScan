@@ -1,0 +1,16 @@
+name: ci
+on:
+  push:
+    branches: [main, touchstone]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      TOUCHSTONE_REQUIRE_DOCKER: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2   # no moving v10 tag exists
+      - run: uv run --locked pytest -q

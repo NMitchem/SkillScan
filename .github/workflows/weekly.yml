@@ -1,0 +1,29 @@
+name: weekly
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Run and commit
+        run: |
+          code=0
+          uv run --locked touchstone run || code=$?
+          if [ "$code" -ge 2 ]; then
+            echo "touchstone could not run (exit $code); nothing committed" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          uv run --locked touchstone render
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add record.json README.md
+          git commit -m "chore: weekly run $(date -u +%F)"
+          git push
