@@ -30,7 +30,7 @@ class TestPredictSubcommand:
         """Without LLM provider, should exit gracefully with info message."""
         result = _run_cli("predict", str(FIXTURES / "clean-skill"), "--no-color")
         # Should not crash — returns info about no provider
-        assert result.returncode in (0, 1)
+        assert result.returncode == 2
 
     def test_predict_json_format(self):
         """JSON output should be valid even without provider."""
@@ -60,4 +60,4 @@ class TestScanMetaCommand:
                 code = main(["scan", str(FIXTURES / "clean-skill"), "--no-color"])
             output = captured.getvalue()
             # Should produce output (audit at minimum)
-            assert "PASS" in output or "FAIL" in output or code in (0, 1)
+            assert ("NO VERDICT" in output or "FAIL" in output) and code == 2

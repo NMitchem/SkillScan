@@ -25,21 +25,21 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 class TestCleanSkill:
     """A clean skill should pass the audit."""
 
-    def test_exit_code_zero(self):
+    def test_exit_code_no_verdict(self):
         result = _run_cli("audit", str(CLEAN_SKILL), "--no-color")
-        assert result.returncode == 0
+        assert result.returncode == 2
 
-    def test_output_contains_pass(self):
+    def test_output_gives_no_verdict(self):
         result = _run_cli("audit", str(CLEAN_SKILL), "--no-color")
-        assert "PASS" in result.stdout
+        assert "NO VERDICT" in result.stdout
 
 
 class TestClawhavocSkill:
     """The clawhavoc sample should fail the audit."""
 
-    def test_exit_code_one(self):
+    def test_exit_code_no_verdict(self):
         result = _run_cli("audit", str(CLAWHAVOC), "--no-color")
-        assert result.returncode == 1
+        assert result.returncode == 2
 
     def test_output_contains_critical(self):
         result = _run_cli("audit", str(CLAWHAVOC), "--no-color")
@@ -106,16 +106,16 @@ class TestThreshold:
     """The --threshold flag should change pass/fail behavior."""
 
     def test_high_threshold_passes(self):
-        # clean skill scores 1.0; with threshold 2.0 it should pass.
+        # clean skill scores 1.0; with threshold 2.0 it is under the threshold.
         result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "2.0", "--no-color")
-        assert result.returncode == 0
-        assert "PASS" in result.stdout
+        assert result.returncode == 2
+        assert "NO VERDICT" in result.stdout
 
     def test_low_threshold_fails(self):
         # clean skill scores 1.0; with threshold 1.0 it should fail
         # (risk_score < threshold → 1.0 < 1.0 is False).
         result = _run_cli("audit", str(CLEAN_SKILL), "--threshold", "1.0", "--no-color")
-        assert result.returncode == 1
+        assert result.returncode == 2
         assert "FAIL" in result.stdout
 
 
@@ -125,12 +125,11 @@ class TestDirMode:
     def test_scans_multiple_skills(self):
         result = _run_cli("audit", str(FIXTURES), "--dir", "--no-color")
         # Should contain output for multiple skills
-        assert "FAIL" in result.stdout or "PASS" in result.stdout
+        assert "FAIL" in result.stdout or "NO VERDICT" in result.stdout
 
-    def test_exit_code_one_when_any_fail(self):
+    def test_exit_code_no_verdict_in_dir_mode(self):
         result = _run_cli("audit", str(FIXTURES), "--dir", "--no-color")
-        # clawhavoc is in fixtures, so at least one fails
-        assert result.returncode == 1
+        assert result.returncode == 2
 
     def test_dir_json_is_valid_json_array(self):
         """--dir with --format json should produce a valid JSON array, not separate objects."""

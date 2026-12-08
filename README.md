@@ -1,3 +1,7 @@
+> **SkillScan is retired and its results are not a security verdict.** It reads only SKILL.md and misses code in bundled files ([issue #1](https://github.com/NMitchem/SkillScan/issues/1)). Use NVIDIA SkillSpector or Cisco skill-scanner. [This repository](https://github.com/NMitchem/SkillScan) now compares scanners.
+>
+> From 0.4.1 no command prints PASS, every command exits 2, and `install` refuses without `--force`.
+
 # SkillScan
 
 [![CI](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml/badge.svg)](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml)

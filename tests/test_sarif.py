@@ -5,6 +5,10 @@ from skillscan.models import Finding, ScanResult, Severity
 from skillscan.sarif import format_sarif
 
 
+def _findings(sarif):
+    return [r for r in sarif["runs"][0]["results"] if r["ruleId"] != "SKILLSCAN_RETIRED"]
+
+
 class TestSARIF:
     def test_valid_sarif_structure(self):
         result = ScanResult(
@@ -22,7 +26,7 @@ class TestSARIF:
         assert "$schema" in sarif
         assert len(sarif["runs"]) == 1
         assert sarif["runs"][0]["tool"]["driver"]["name"] == "skillscan"
-        assert len(sarif["runs"][0]["results"]) == 1
+        assert len(_findings(sarif)) == 1
 
     def test_severity_mapping(self):
         result = ScanResult(
@@ -38,7 +42,7 @@ class TestSARIF:
             threshold=6.0,
         )
         sarif = json.loads(format_sarif([result]))
-        levels = [r["level"] for r in sarif["runs"][0]["results"]]
+        levels = [r["level"] for r in _findings(sarif)]
         assert levels == ["error", "error", "warning", "note"]
 
     def test_multiple_results(self):
@@ -49,4 +53,4 @@ class TestSARIF:
             ], 2.0, 6.0),
         ]
         sarif = json.loads(format_sarif(results))
-        assert len(sarif["runs"][0]["results"]) == 1  # only findings, not empty results
+        assert len(_findings(sarif)) == 1  # only findings, not empty results

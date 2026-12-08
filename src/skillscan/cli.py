@@ -1,4 +1,4 @@
-"""SkillScan CLI — audit SKILL.md files for security threats."""
+"""SkillScan CLI (retired) — reports patterns in SKILL.md files, gives no verdict."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from rich.text import Text
 from skillscan.analyzers import Analyzer, get_all_analyzers
 from skillscan.models import Finding, ScanResult, Severity
 from skillscan.parser import parse_skill_file
+from skillscan.retired import EXIT_NO_VERDICT, NOTICE
 from skillscan.scorer import score_findings
 
 # ── Rich style helpers ───────────────────────────────────────────────────────
@@ -106,8 +107,9 @@ def _format_text(result: ScanResult, *, use_color: bool = True) -> str:
         table.add_row(label, detail)
 
     # ── Summary panel ────────────────────────────────────────────────────
-    verdict = "PASS" if result.passed else "FAIL"
-    verdict_style = "green" if result.passed else "bold red"
+    # Retired: a result under the threshold is not a pass.
+    verdict = "NO VERDICT" if result.passed else "FAIL"
+    verdict_style = "yellow" if result.passed else "bold red"
     score_str = f"Risk: {result.risk_score:.1f}/10"
     finding_str = (
         f"{result.finding_count} finding"
@@ -155,7 +157,8 @@ def _result_to_dict(result: ScanResult) -> dict:
         "skill_path": result.skill_path,
         "risk_score": result.risk_score,
         "threshold": result.threshold,
-        "passed": result.passed,
+        "passed": False,
+        "retired": True,
         "finding_count": result.finding_count,
         "findings": [_finding_to_dict(f) for f in result.findings],
     }
@@ -320,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         argv: Command-line arguments (defaults to sys.argv[1:]).
 
     Returns:
-        Exit code: 0 if all skills pass, 1 if findings above threshold, 2 on error.
+        Exit code: 2 for every subcommand (retired, no verdict); 0 for bare help.
     """
     parser = _build_parser()
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
@@ -329,23 +332,16 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
 
-    if args.command == "audit":
-        return _cmd_audit(args)
-
-    if args.command == "install":
-        return _cmd_install(args)
-
-    if args.command == "predict":
-        return _cmd_predict(args)
-
-    if args.command == "scan":
-        return _cmd_scan(args)
-
-    if args.command == "test":
-        return _cmd_test(args)
-
-    parser.print_help()
-    return 0
+    commands = {
+        "audit": _cmd_audit,
+        "install": _cmd_install,
+        "predict": _cmd_predict,
+        "scan": _cmd_scan,
+        "test": _cmd_test,
+    }
+    print(NOTICE, file=sys.stderr)
+    commands[args.command](args)
+    return EXIT_NO_VERDICT
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:
@@ -421,9 +417,13 @@ def _cmd_install(args: argparse.Namespace) -> int:
     use_color = not args.no_color
     print(_format_text(result, use_color=use_color))
 
-    if not result.passed and not args.force:
-        print("Scan failed. Use --force to install anyway.", file=sys.stderr)
-        return 1
+    if not args.force:
+        print(
+            "Not installed: a retired scanner cannot vouch for a skill. "
+            "Use --force to install anyway.",
+            file=sys.stderr,
+        )
+        return EXIT_NO_VERDICT
 
     # Install
     target = Path(args.target) if args.target else detect_install_dir()

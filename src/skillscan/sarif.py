@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from skillscan.models import Finding, ScanResult, Severity
+from skillscan.retired import NOTICE
 
 _SARIF_SCHEMA = (
     "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/"
@@ -22,13 +23,13 @@ _SEVERITY_TO_LEVEL: dict[Severity, str] = {
 
 
 def _get_version() -> str:
-    """Return the SkillScan package version, falling back to '0.4.0'."""
+    """Return the SkillScan package version, falling back to '0.4.1'."""
     try:
         from skillscan import __version__
 
         return __version__
     except ImportError:
-        return "0.4.0"
+        return "0.4.1"
 
 
 def _finding_to_sarif_result(finding: Finding, skill_path: str) -> dict[str, Any]:
@@ -56,6 +57,17 @@ def _finding_to_sarif_result(finding: Finding, skill_path: str) -> dict[str, Any
         result["locations"][0]["physicalLocation"]["region"] = region
 
     return result
+
+
+def _retired_result(results: list[ScanResult]) -> dict[str, Any]:
+    """The finding that says this tool no longer gives a verdict."""
+    path = results[0].skill_path if results else "SKILL.md"
+    return {
+        "ruleId": "SKILLSCAN_RETIRED",
+        "level": "error",
+        "message": {"text": NOTICE},
+        "locations": [{"physicalLocation": {"artifactLocation": {"uri": path}}}],
+    }
 
 
 def format_sarif(results: list[ScanResult]) -> str:
@@ -87,7 +99,9 @@ def format_sarif(results: list[ScanResult]) -> str:
                         "informationUri": "https://github.com/NMitchem/SkillScan",
                     },
                 },
-                "results": sarif_results,
+                # Retired: an upload must never read as a clean scan.
+                "invocations": [{"executionSuccessful": False}],
+                "results": sarif_results + [_retired_result(results)],
             },
         ],
     }

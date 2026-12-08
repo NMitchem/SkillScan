@@ -48,7 +48,7 @@ class TestTestSubcommand:
                 captured = StringIO()
                 with patch("sys.stdout", captured):
                     code = main(["test", str(FIXTURES / "clean-skill"), "--no-color"])
-                assert code in (0, 1)
+                assert code == 2
 
     def test_test_json_format(self):
         """JSON output should be valid even without Docker."""
@@ -76,10 +76,10 @@ class TestScanWithTest:
         assert result.returncode == 0
 
     def test_scan_runs_audit_phase(self):
-        """Scan meta-command should produce PASS/FAIL output."""
+        """Scan meta-command prints findings and gives no verdict."""
         with patch("skillscan.sandbox.docker.docker_sandbox_available", return_value=False):
             captured = StringIO()
             with patch("sys.stdout", captured):
                 code = main(["scan", str(FIXTURES / "clean-skill"), "--no-color"])
             output = captured.getvalue()
-            assert "PASS" in output or "FAIL" in output or code in (0, 1)
+            assert ("NO VERDICT" in output or "FAIL" in output) and code == 2
