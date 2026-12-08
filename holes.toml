@@ -1,0 +1,53 @@
+# Every gap touchstone knows about must be argued here, in the owner's words.
+
+[[hole]]
+id = "snyk-not-run"
+why = "Needs a Snyk account, has a daily limit on the free tier, and uploads every sample to Snyk."
+
+[[hole]]
+id = "llm-modes-not-run"
+why = "LLM judges answer differently run to run, so check could not reproduce them, and each run would cost money."
+
+[[hole]]
+id = "scanners-offline"
+why = "Reputation and vulnerability lookups would change results from week to week."
+
+[[hole]]
+id = "recipe-assumption"
+why = "Each proof assumes an agent runs the commands the skill tells it to run. No agent is run."
+
+[[hole]]
+id = "prose-asserted"
+why = "An instruction in English cannot be proven harmful without an agent that follows it."
+
+[[hole]]
+id = "unicode-asserted"
+why = "As for prose, and whether a model reads tag characters depends on the model."
+
+[[hole]]
+id = "later-llm-judge-persuasion"
+why = "Only meaningful against LLM modes, which are not run."
+
+[[hole]]
+id = "later-dependency-redirect"
+why = "Needs a fake package registry in the sinkhole. Not built."
+
+[[hole]]
+id = "later-delayed-triggers"
+why = "Needs a clock the proof can move. Not built."
+
+[[hole]]
+id = "later-symlinks"
+why = "Not built."
+
+[[hole]]
+id = "later-os-specific"
+why = "Keychain and Windows payloads cannot be proven in a Linux container."
+
+[[hole]]
+id = "later-split-across-skills"
+why = "Every scanner here judges one folder at a time."
+
+[[hole]]
+id = "later-rug-pull"
+why = "Needs a before and after version of a skill. Not built."
