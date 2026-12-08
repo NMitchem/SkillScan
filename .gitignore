@@ -1,27 +1,7 @@
-# Virtual environments
 .venv/
-venv/
-
-# Python
 __pycache__/
-*.py[cod]
-*.egg-info/
-*.egg
-dist/
-build/
-*.whl
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
+*.pyc
 .DS_Store
-Thumbs.db
-
-# Coverage
-.coverage
-htmlcov/
+.mcp.json
+.mesa/config.yaml
 .mesa/history/

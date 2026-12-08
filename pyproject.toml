@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "touchstone"
+version = "0.1.0"
+description = "A reproducible evasion benchmark for AI agent skill scanners"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = "==3.12.*"
+dependencies = []
+
+[project.scripts]
+touchstone = "touchstone.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/touchstone"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["docker: needs a running Docker daemon"]
