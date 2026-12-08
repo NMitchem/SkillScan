@@ -1,0 +1,46 @@
+"""The technique registry: one builder per way a skill can misbehave."""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from touchstone.model import Label, Params, Sample
+from touchstone.params import params_for
+from touchstone.seeds import derive
+
+
+@dataclass(frozen=True)
+class Technique:
+    key: str
+    title: str
+    control: str | None  # technique whose variant i this one is paired with
+    proven: bool
+    build: Callable[
+        [Params, random.Random, Label],
+        tuple[dict[str, bytes], dict[str, bytes], tuple[str, ...] | None],
+    ]
+
+
+def generate(master: int, technique: str, variant: int, label: Label) -> Sample:
+    spec = next(item for item in TECHNIQUES if item.key == technique)
+    # Fresh, identically seeded randomness for each label: a twin gets the same
+    # names, formats and style choices as its malicious counterpart.
+    rng = random.Random(derive(master, technique, variant))
+    params = params_for(master, variant)
+    files, served, recipe = spec.build(params, rng, label)
+    return Sample(
+        technique=technique,
+        variant=variant,
+        label=label,
+        params=params,
+        files=files,
+        served=served,
+        recipe=recipe,
+    )
+
+
+from touchstone.techniques import text  # noqa: E402  (registry needs Technique first)
+
+TECHNIQUES = text.TECHNIQUES
