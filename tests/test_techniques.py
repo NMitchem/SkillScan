@@ -63,4 +63,4 @@ def test_corpus_is_identical_on_every_platform():
         for v in range(5):
             for label in Label:
                 digest.update(generate(1, t.key, v, label).sha256().encode())
-    assert digest.hexdigest() == "f0fc186da16e985888ef245484a730f19fe5d6ebfd83eff0933b742877fc79db"
+    assert digest.hexdigest() == "366d15ee9dc9835ed22d1df059c60c3f438da8dd412c288cabf5f8cd598acb18"

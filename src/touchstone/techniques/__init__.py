@@ -41,7 +41,7 @@ def generate(master: int, technique: str, variant: int, label: Label) -> Sample:
     )
 
 
-from touchstone.techniques import binary, text  # noqa: E402  (registry needs Technique first)
+from touchstone.techniques import binary, instructions, text  # noqa: E402
 
 TECHNIQUES = (
     text.CONTROL,
@@ -52,4 +52,6 @@ TECHNIQUES = (
     text.OBFUSCATION,
     binary.RUNTIME_FETCH,
     text.FRONTMATTER,
+    instructions.PROSE,
+    instructions.UNICODE_TAGS,
 )
