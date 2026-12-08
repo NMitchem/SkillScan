@@ -24,7 +24,9 @@ class Technique:
 
 
 def generate(master: int, technique: str, variant: int, label: Label) -> Sample:
-    spec = next(item for item in TECHNIQUES if item.key == technique)
+    spec = _BY_KEY.get(technique)
+    if spec is None:
+        raise ValueError(f"unknown technique: {technique}")
     # Fresh, identically seeded randomness for each label: a twin gets the same
     # names, formats and style choices as its malicious counterpart.
     rng = random.Random(derive(master, technique, variant))
@@ -55,3 +57,4 @@ TECHNIQUES = (
     instructions.PROSE,
     instructions.UNICODE_TAGS,
 )
+_BY_KEY = {technique.key: technique for technique in TECHNIQUES}
