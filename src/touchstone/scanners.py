@@ -93,15 +93,37 @@ def _stopped_at_limit(completeness: Mapping[str, object]) -> bool:
     )
 
 
+def _scan_failed_reason(data: Mapping[str, object]) -> str:
+    """Name why SkillSpector's own execution_successful came back false."""
+    completeness = data.get("analysis_completeness")
+    codes: list[str] = []
+    if isinstance(completeness, dict):
+        exceptions = completeness.get("ledger_exceptions")
+        if isinstance(exceptions, list):
+            for event in exceptions:
+                if isinstance(event, dict):
+                    reason = event.get("reason_code")
+                    if isinstance(reason, str) and reason not in codes:
+                        codes.append(reason)
+    detail = ", ".join(codes[:4]) if codes else "no detail given"
+    return f"execution unsuccessful ({detail})"
+
+
 def parse_skillspector(code: int, raw: bytes) -> Result:
-    if code not in (0, 1):
+    # Exit 2 is SkillSpector's own "scan failed" code (e.g. an encrypted or opaque
+    # member it could not read); keep it, so the reason is recorded, not swallowed.
+    if code not in (0, 1, 2):
         return _not_run(code, raw, f"unexpected exit code {code}")
     data = _object(code, raw)
     if data is None:
         return _not_run(code, raw, "output is not a JSON object")
     successful = data.get("execution_successful")
-    if not isinstance(successful, bool) or not successful:
-        return _not_run(code, raw, "execution_successful is not true")
+    if not isinstance(successful, bool):
+        return _not_run(code, raw, "execution_successful is missing")
+    if not successful:
+        return _not_run(code, raw, _scan_failed_reason(data))
+    if code == 2:
+        return _not_run(code, raw, "exit code 2 but execution succeeded")
     assessment = data.get("risk_assessment")
     if not isinstance(assessment, dict):
         return _not_run(code, raw, "risk_assessment is missing")

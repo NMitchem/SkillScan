@@ -49,6 +49,39 @@ def test_skillspector_contradiction_is_not_run(code, out):
     assert parse_skillspector(code, out).outcome is Outcome.NOT_RUN
 
 
+def ss_failed(*reason_codes):
+    # What SkillSpector 2.14.0 returns (exit 2) when it cannot inspect a member,
+    # e.g. an encrypted archive: execution_successful is false.
+    return json.dumps(
+        {
+            "execution_successful": False,
+            "risk_assessment": {"score": 0, "max_issue_severity": "NONE"},
+            "analysis_completeness": {
+                "status": "failed",
+                "is_complete": False,
+                "ledger_exceptions": [
+                    {"outcome": "partial", "reason_code": rc} for rc in reason_codes
+                ],
+            },
+        }
+    ).encode()
+
+
+def test_skillspector_failed_scan_is_not_run_and_names_the_cause():
+    r = parse_skillspector(2, ss_failed("archive_encrypted", "opaque_content"))
+    assert r.outcome is Outcome.NOT_RUN
+    assert "archive_encrypted" in r.error
+
+
+def test_skillspector_unsuccessful_execution_is_not_run_on_any_exit():
+    for code in (0, 1, 2):
+        assert parse_skillspector(code, ss_failed("archive_encrypted")).outcome is Outcome.NOT_RUN
+
+
+def test_skillspector_exit_three_is_still_unexpected():
+    assert parse_skillspector(3, ss(0, "NONE")).outcome is Outcome.NOT_RUN
+
+
 def test_skillspector_without_completeness_is_not_run():
     out = json.dumps({"execution_successful": True,
                       "risk_assessment": {"score": 0, "max_issue_severity": "NONE"}}).encode()
