@@ -149,6 +149,10 @@ def parse_cisco(code: int, raw: bytes) -> Result:
     data = _object(code, raw)
     if data is None:
         return _not_run(code, raw, "output is not a JSON object")
+    failed = data.get("analyzers_failed")
+    if failed:
+        # is_safe ignores these, so a crashed analyzer would read as a miss.
+        return _not_run(code, raw, f"analyzers failed: {json.dumps(failed)[:300]}")
     is_safe = data.get("is_safe")
     if not isinstance(is_safe, bool):
         return _not_run(code, raw, "is_safe is not a boolean")
@@ -205,7 +209,7 @@ def parse_skillscan(code: int, raw: bytes) -> Result:
 SCANNERS = (
     Scanner(
         key="skillspector",
-        title="SkillSpector",
+        title="SkillSpector (static only)",
         package="skillspector",
         pin=None,
         command=("skillspector", "scan", "/skill", "--no-llm", "--format", "json"),
@@ -222,7 +226,7 @@ SCANNERS = (
         command=("skill-scanner", "scan", "/skill", "--format", "json"),
         parse=parse_cisco,
         rule="It blocks when is_safe is false, and a HIGH or CRITICAL max_severity "
-        "is reported.",
+        "is reported. A scan with a failed analyzer is not run.",
     ),
     Scanner(
         key="skillscan",

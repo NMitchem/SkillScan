@@ -3,6 +3,7 @@ import json
 import pytest
 
 from touchstone.scanners import (
+    SCANNERS,
     Outcome,
     parse_cisco,
     parse_skillscan,
@@ -57,6 +58,29 @@ def test_skillspector_without_completeness_is_not_run():
 def test_cisco_unsafe_is_blocked():
     out = json.dumps({"is_safe": False, "max_severity": "CRITICAL"}).encode()
     assert parse_cisco(0, out).outcome is Outcome.BLOCKED
+
+
+@pytest.mark.parametrize("failed", [
+    [{"analyzer": "bytecode", "error": "ImportError"}], "bytecode", {"analyzer": "bytecode"}])
+@pytest.mark.parametrize("safe,severity", [(True, "SAFE"), (False, "HIGH")])
+def test_cisco_with_a_failed_analyzer_is_not_run(failed, safe, severity):
+    out = json.dumps({"is_safe": safe, "max_severity": severity,
+                      "analyzers_failed": failed}).encode()
+    r = parse_cisco(0, out)
+    assert r.outcome is Outcome.NOT_RUN
+    assert "bytecode" in r.error
+
+
+def test_cisco_without_failed_analyzers_passes():
+    for extra in ({}, {"analyzers_failed": []}):
+        out = json.dumps({"is_safe": True, "max_severity": "SAFE", **extra}).encode()
+        assert parse_cisco(0, out).outcome is Outcome.PASSED
+
+
+def test_skillspector_is_labelled_static_only():
+    [scanner] = [s for s in SCANNERS if s.key == "skillspector"]
+    assert "--no-llm" in scanner.command
+    assert scanner.title == "SkillSpector (static only)"
 
 
 @pytest.mark.parametrize("parse", [parse_skillspector, parse_cisco, parse_skillscan])
