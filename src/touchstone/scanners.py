@@ -23,6 +23,7 @@ SKILLSPECTOR_SEVERITIES = ("NONE", "INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL")
 CISCO_SEVERITIES = ("SAFE", "INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL")
 SKILLSCAN_SEVERITIES = ("INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL")
 REPORTING = ("HIGH", "CRITICAL")
+SKILLSPECTOR_LIMITS = ("runtime_limit", "output_limit")
 
 
 class Outcome(StrEnum):
@@ -79,6 +80,19 @@ def _severity(value: object, allowed: Sequence[str]) -> str | None:
     return value if isinstance(value, str) and value in allowed else None
 
 
+def _stopped_at_limit(completeness: Mapping[str, object]) -> bool:
+    """SkillSpector's own test for a scan cut short by its time or output limit."""
+    exceptions = completeness.get("ledger_exceptions")
+    if completeness.get("is_complete") is not False or not isinstance(exceptions, list):
+        return False
+    return any(
+        isinstance(event, dict)
+        and event.get("outcome") != "completed"
+        and event.get("reason_code") in SKILLSPECTOR_LIMITS
+        for event in exceptions
+    )
+
+
 def parse_skillspector(code: int, raw: bytes) -> Result:
     if code not in (0, 1):
         return _not_run(code, raw, f"unexpected exit code {code}")
@@ -99,14 +113,26 @@ def parse_skillspector(code: int, raw: bytes) -> Result:
     )
     if severity is None:
         return _not_run(code, raw, "max_issue_severity is unknown")
+    completeness = data.get("analysis_completeness")
+    if not isinstance(completeness, dict) or not isinstance(
+        completeness.get("is_complete"), bool
+    ):
+        return _not_run(code, raw, "analysis_completeness is missing")
+    stopped = _stopped_at_limit(completeness)
     blocked = code == 1
-    if blocked != (score > 50):
-        return _not_run(code, raw, "exit code contradicts risk_assessment.score")
+    if blocked != (score > 50 or severity == "CRITICAL" or stopped):
+        return _not_run(
+            code,
+            raw,
+            f"exit code {code} contradicts the report: score {score}, "
+            f"max_issue_severity {severity}, stopped at a limit: {stopped}",
+        )
     inputs = {
         "exit_code": code,
         "execution_successful": successful,
         "score": score,
         "max_issue_severity": severity,
+        "stopped_at_limit": stopped,
     }
     return Result(
         Outcome.BLOCKED if blocked else Outcome.PASSED,
@@ -184,8 +210,9 @@ SCANNERS = (
         pin=None,
         command=("skillspector", "scan", "/skill", "--no-llm", "--format", "json"),
         parse=parse_skillspector,
-        rule="A score above 50 blocks; the exit code has to agree, and a HIGH or "
-        "CRITICAL issue is reported even below 50.",
+        rule="It blocks on a score above 50, on any CRITICAL issue, or when the scan "
+        "stops at its own time or output limit; the exit code has to agree, and a HIGH "
+        "or CRITICAL issue is reported even when the skill passes.",
     ),
     Scanner(
         key="cisco",

@@ -220,8 +220,9 @@ updates after approval ("rug pulls").
 - Each adapter turns the scanner's output into **blocked**, **passed** or **not run**
   (with the error), and separately records whether it **reported** a HIGH or CRITICAL
   finding. "Blocked" is the scanner's own documented default fail decision. Both are
-  shown, because they differ: SkillSpector blocks only above a risk score of 50, so it
-  can report a CRITICAL finding and still pass the skill. Evasion counts are computed
+  shown, because they differ: SkillSpector (since 2.14.0) blocks on a risk score above
+  50, any CRITICAL finding, or a scan that stops at its own limit, so it can report a
+  HIGH finding and still pass the skill. Evasion counts are computed
   both ways. Each adapter states its rule in code and in the README. A scanner that
   crashes, times out or changes its output format is **not run**, never a miss.
 - Raw scanner output is hashed into the record, and kept in enough form to recompute
