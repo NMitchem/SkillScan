@@ -1,3 +1,9 @@
+> **SkillScan is retired and its results are not a security verdict.** It reads only SKILL.md and misses code in bundled files ([issue #1](https://github.com/NMitchem/SkillScan/issues/1)). Version 0.4.0 can pass a malicious skill, so please stop relying on it. From 0.4.1, no command prints PASS, every command exits 2, and `install` refuses without `--force`.
+>
+> To scan skills, use [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) or [Cisco skill-scanner](https://github.com/cisco-ai-defense/skill-scanner). No scanner catches everything.
+>
+> This repository is becoming **touchstone**, a benchmark that tests skill scanners against bypasses like these. It is being built on the [`touchstone` branch](https://github.com/NMitchem/SkillScan/tree/touchstone).
+
 # SkillScan
 
 [![CI](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml/badge.svg)](https://github.com/NMitchem/SkillScan/actions/workflows/ci.yml)
