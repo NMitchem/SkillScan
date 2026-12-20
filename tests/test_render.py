@@ -65,3 +65,39 @@ def test_splice_is_idempotent_and_needs_markers():
     assert splice(once, "new") == once and "old" not in once and once.endswith("b\n")
     with pytest.raises(ValueError):
         splice("no markers", "new")
+
+
+def _real_scanners():
+    record = copy.deepcopy(RECORD)
+    record["identity"]["scanners"] = [
+        {"key": "skillspector", "version": "2.14.0"},
+        {"key": "skillscan", "version": "0.4.0"},
+    ]
+    row = {"malicious": 1, "blocked": 1, "reported": 1,
+           "twins": 1, "twins_blocked": 1, "twins_reported": 1}
+    record["summary"] = {
+        key: {"headline": {}, "techniques": {"pyc": dict(row), "runtime-fetch": dict(row)}}
+        for key in ("skillspector", "skillscan")
+    }
+    record["samples"] = [
+        {"id": f"{technique}-0-{label}", "technique": technique, "variant": 0,
+         "label": label, "sha256": f"{technique}-{label}", "files_sha256": sha}
+        for technique, pair in {"pyc": ("a", "b"), "runtime-fetch": ("c", "c")}.items()
+        for label, sha in zip(("malicious", "twin"), pair)
+    ]
+    return record
+
+
+def test_columns_use_full_names_and_one_version():
+    out = render(_real_scanners())
+    assert "| Technique | SkillSpector (static only) 2.14.0 | SkillScan 0.4.0 |" in out
+    assert "0.4.0 0.4.0" not in out
+
+
+def test_a_twin_with_the_same_files_is_not_counted_as_a_false_alarm():
+    lines = render(_real_scanners()).splitlines()
+    [pyc] = [line for line in lines if line.startswith("| pyc |")]
+    [fetch] = [line for line in lines if line.startswith("| runtime-fetch |")]
+    assert "twins: 1 blocked, 1 reported" in pyc and "‡" not in pyc
+    assert "twins: same files ‡" in fetch and "1 reported<br>twins: 1" not in fetch
+    assert any(line.startswith("`‡`") for line in lines)

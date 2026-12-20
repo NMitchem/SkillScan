@@ -230,7 +230,7 @@ SCANNERS = (
     ),
     Scanner(
         key="skillscan",
-        title="SkillScan 0.4.0",
+        title="SkillScan",
         package="skillscan",
         pin="0.4.0",
         command=("skillscan", "audit", "/skill", "--format", "json"),

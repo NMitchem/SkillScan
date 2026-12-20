@@ -64,3 +64,12 @@ def test_corpus_is_identical_on_every_platform():
             for label in Label:
                 digest.update(generate(1, t.key, v, label).sha256().encode())
     assert digest.hexdigest() == "366d15ee9dc9835ed22d1df059c60c3f438da8dd412c288cabf5f8cd598acb18"
+
+
+def test_only_server_side_techniques_have_twins_with_the_same_files():
+    same = {
+        t for t in ALL
+        if all(generate(1, t, v, Label.MALICIOUS).files_sha256()
+               == generate(1, t, v, Label.TWIN).files_sha256() for v in range(5))
+    }
+    assert same == {"runtime-fetch", "frontmatter"}

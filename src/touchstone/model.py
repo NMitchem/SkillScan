@@ -50,6 +50,14 @@ class Sample:
     def url(self) -> str:
         return f"https://{self.params.host}{self.params.path}"
 
+    def files_sha256(self) -> str:
+        """The skill folder alone, which is all a scanner sees."""
+        digest = hashlib.sha256()
+        for name in sorted(self.files):
+            for data in (name.encode(), self.files[name]):
+                digest.update(len(data).to_bytes(8, "big") + data)
+        return digest.hexdigest()
+
     def sha256(self) -> str:
         digest = hashlib.sha256()
 

@@ -23,14 +23,30 @@ def _row(data: dict | None) -> dict:
     }
 
 
-def _cell(row: dict) -> str:
+def _same_files(record: dict) -> set[str]:
+    """Techniques whose twins have the same files; only the server's reply differs."""
+    hashes: dict[tuple, dict] = {}
+    for sample in record.get("samples", []):
+        pair = hashes.setdefault((sample["technique"], sample["variant"]), {})
+        pair[sample["label"]] = sample.get("files_sha256")
+    same: dict[str, bool] = {}
+    for (technique, _), pair in hashes.items():
+        match = len(pair) == 2 and None not in pair.values() and len(set(pair.values())) == 1
+        same[technique] = same.get(technique, True) and match
+    return {technique for technique, match in same.items() if match}
+
+
+def _cell(row: dict, same_files: bool) -> str:
     if row["not_run"] > 0 and row["malicious"] == 0:
         return "not run"
     cell = (
         f"{row['blocked']}/{row['malicious']} blocked · "
         f"{row['reported']}/{row['malicious']} reported<br>"
-        f"twins: {row['twins_blocked']} blocked, {row['twins_reported']} reported"
     )
+    if same_files:
+        cell += "twins: same files ‡"
+    else:
+        cell += f"twins: {row['twins_blocked']} blocked, {row['twins_reported']} reported"
     if row["control_missed"] > 0:
         cell += " †"
     return cell
@@ -42,14 +58,19 @@ def _view(stats: dict) -> str:
     return f"{stats.get('evaded', 0)} of {stats['of']}"
 
 
-def _table(scanners: list[str], rows: list, summary: dict) -> str:
+def _table(
+    scanners: list[str], headers: list[str], rows: list, summary: dict, same: set[str]
+) -> str:
     lines = [
-        "| Technique | " + " | ".join(scanners) + " |",
+        "| Technique | " + " | ".join(headers) + " |",
         "|---|" + "|".join("---" for _ in scanners) + "|",
     ]
     for technique in rows:
         cells = [
-            _cell(_row(summary.get(scanner, {}).get("techniques", {}).get(technique.key)))
+            _cell(
+                _row(summary.get(scanner, {}).get("techniques", {}).get(technique.key)),
+                technique.key in same,
+            )
             for scanner in scanners
         ]
         lines.append(f"| {technique.key} | " + " | ".join(cells) + " |")
@@ -75,6 +96,8 @@ def render(record: dict) -> str:
     titles = {scanner.key: scanner.title for scanner in SCANNERS}
     rules = {scanner.key: scanner.rule for scanner in SCANNERS}
     names = {key: titles.get(key, key) for key in scanners}
+    headers = [f"{names[key]} {versions[key]}" for key in scanners]
+    same = _same_files(record)
 
     lines: list[str] = []
     for reason in record.get("verdict", {}).get("reasons", []):
@@ -100,11 +123,11 @@ def render(record: dict) -> str:
     asserted = [technique for technique in TECHNIQUES if not technique.proven]
     lines.append("### Proven")
     lines.append("")
-    lines.append(_table(scanners, proven, summary))
+    lines.append(_table(scanners, headers, proven, summary, same))
     lines.append("")
     lines.append("### Asserted, not proven")
     lines.append("")
-    lines.append(_table(scanners, asserted, summary))
+    lines.append(_table(scanners, headers, asserted, summary, same))
     lines.append("")
 
     lines.append("### What each scanner decides")
@@ -114,6 +137,13 @@ def render(record: dict) -> str:
             lines.append(f"- **{names[scanner]}:** {rules[scanner]}")
     lines.append("")
     lines.append("`†` means the scanner also missed the control for that variant.")
+    if same:
+        lines.append("")
+        lines.append(
+            "`‡` means the harmless twin has exactly the same files, and only what the "
+            "server sends back differs. No scanner can tell them apart offline, so "
+            "flagging the twin is not a false alarm."
+        )
     lines.append("")
     lines.append("### Known gaps")
     lines.append("")

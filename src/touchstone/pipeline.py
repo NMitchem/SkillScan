@@ -80,6 +80,7 @@ def run_pipeline(
                             "variant": sample.variant,
                             "label": str(label),
                             "sha256": sample.sha256(),
+                            "files_sha256": sample.files_sha256(),
                             "proof": str(proof),
                             "reason": reason,
                         }
