@@ -11,4 +11,4 @@ SkillScan was bypassed with a `.pyc`, reported by @nedlir in issue #1. That bypa
 
 Samples are generated from the seed and never committed. `uv run touchstone replay record.json <sample-id>` writes one sample to a temporary folder for reading; do not run it.
 
-Predictions, written before the first published run, are in [PREDICTIONS.md](PREDICTIONS.md). Prior art and how this differs are in [NEIGHBORS.md](NEIGHBORS.md).
+Prior art and how this differs are in [NEIGHBORS.md](NEIGHBORS.md).

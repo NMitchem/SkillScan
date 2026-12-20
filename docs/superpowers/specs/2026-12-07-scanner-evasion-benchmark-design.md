@@ -107,7 +107,7 @@ record with `check` and must get the same result.
 search, 2026-12-07), so deleting it breaks no one we can see.
 
 New top-level docs, in the style of charpente's: `README.md` (the table),
-`PREDICTIONS.md` (written by the owner before the first published run), `NEIGHBORS.md`
+`NEIGHBORS.md`
 (prior art: Trail of Bits `overtly-malicious-skills`, kurtpayne `skillscan-benchmark` /
 skillscan.sh, MalSkillBench, which already uses SkillScan as a baseline, SkillCloak,
 Cisco `evals/`), `holes.toml` (argued gaps), and `record.json` (the latest run).
@@ -283,7 +283,7 @@ updates after approval ("rug pulls").
     over "twins: 0 blocked, 1 reported".
 - The date, seed, scanner versions and a link to `record.json`.
 - How to `check` a record yourself.
-- The argued gaps, and links to `PREDICTIONS.md` and `NEIGHBORS.md`.
+- The argued gaps, and a link to `NEIGHBORS.md`.
 - The origin story, in a sentence or two: issue #1, credited to nedlir.
 
 ### Weekly CI
@@ -326,7 +326,8 @@ These are outward-facing, so each needs the owner's go-ahead at the time.
   - Set a description that still contains "skill scanner", so search finds it.
   - Update the topics.
 - **touchstone itself is not published to PyPI.** It's run from a checkout.
-- **The owner writes `PREDICTIONS.md`** before the first published run.
+- No `PREDICTIONS.md`: dropped by the owner on 2026-12-19. Anyone can re-run the record,
+  which is stronger evidence than a guess.
 
 ### Success
 

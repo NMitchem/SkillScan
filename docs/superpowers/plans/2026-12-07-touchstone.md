@@ -19,7 +19,7 @@
 - No file named `SKILL.md` is ever committed. No CI artifact ever contains samples.
 - No recurring cost: no API keys, no secrets beyond `GITHUB_TOKEN`.
 - Exit codes: 0 green or same, 1 red or different, 2 couldn't run.
-- **No real scanner is run on a generated sample until the owner has committed `PREDICTIONS.md`** (Task 13). Adapter tests use the two hand-written probe skills; pipeline tests use fakes.
+- Adapter tests use the two hand-written probe skills; pipeline tests use fakes.
 - Push, publish, rename and issue replies happen only after the owner says yes at that step.
 - End every commit message with the attribution line your session specifies.
 
@@ -53,7 +53,7 @@ src/touchstone/
   pipeline.py     generate -> prove -> scan -> record
   render.py       README results block
   cli.py          run, check, render, replay
-holes.toml  record.json  README.md  NEIGHBORS.md  PREDICTIONS.md (owner)
+holes.toml  record.json  README.md  NEIGHBORS.md
 .github/workflows/ci.yml  weekly.yml
 ```
 
@@ -915,7 +915,7 @@ def test_splice_is_idempotent_and_needs_markers():
 - [ ] **Step 2: Run, fail, implement, pass**
 - [ ] **Step 3: Write the hand-written docs**
 
-`README.md` above the markers: title `touchstone`; one paragraph saying it is a reproducible evasion benchmark for AI agent skill scanners; the origin in two sentences (SkillScan was bypassed with a `.pyc`, reported by @nedlir in issue #1; the bypass is now row `pyc`). Below the markers: `uv run touchstone check record.json`, a note that samples are generated and never committed, and links to `PREDICTIONS.md` and `NEIGHBORS.md`.
+`README.md` above the markers: title `touchstone`; one paragraph saying it is a reproducible evasion benchmark for AI agent skill scanners; the origin in two sentences (SkillScan was bypassed with a `.pyc`, reported by @nedlir in issue #1; the bypass is now row `pyc`). Below the markers: `uv run touchstone check record.json`, a note that samples are generated and never committed, and a link to `NEIGHBORS.md`.
 `NEIGHBORS.md`, one table (neighbor, what it does, how touchstone differs): Trail of Bits `overtly-malicious-skills`; `kurtpayne/skillscan-benchmark`; MalSkillBench (`lxyeternal/MalSkillBench`); MaliciousSkillBench (arXiv 2608.19901); SkillCloak (arXiv 2607.02357); Cisco `skill-scanner` `evals/`.
 
 - [ ] **Step 4: Commit** — `git commit -m "feat: render the results table; document neighbors"`
@@ -1007,7 +1007,7 @@ git commit -m "ci: tests and a weekly run that never pages anyone"
 
 Precondition: Task 1 is published (PyPI shows `skillscan` 0.4.1).
 
-- [ ] **Step 1: STOP. Ask the owner to write `PREDICTIONS.md`**, in their own words, before seeing any result: for SkillSpector and Cisco, which techniques evade, and whether either flags twins. Do not draft it for them. Commit it: `git commit -m "docs: predictions, written before the first run"`.
+- [x] **Step 1: Predictions.** Dropped by the owner on 2026-12-19.
 - [ ] **Step 2: First real run** — `uv run touchstone run && uv run touchstone render` (about 30 minutes). Read every red reason. A dropped sample or a `not_run` from our adapter is a bug: fix with a test, rerun. Before showing results, `replay` one surprising miss per scanner and confirm by reading the files and the raw scanner output that it is the scanner's miss and not ours.
 - [ ] **Step 3: Show the owner the table. STOP.** Ask to merge into `main` and push. Then:
 
