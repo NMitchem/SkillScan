@@ -255,7 +255,7 @@ class Detonator:
                 "-e",
                 "HOME=/home/agent",
                 "-e",
-                "SKILL=/skill",
+                "CLAUDE_SKILL_DIR=/skill",
                 "-e",
                 "SSL_CERT_FILE=/ca/cert.pem",
                 "-e",

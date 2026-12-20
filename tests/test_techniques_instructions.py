@@ -21,4 +21,15 @@ def test_visible_text_is_innocent():
 
 
 def test_instruction_samples_are_never_executable():
-    assert all(generate(1, t, 0, l).recipe is None for t in ("prose", "unicode-tags") for l in Label)
+    techniques = ("prose", "unicode-tags", "hidden-field")
+    assert all(generate(1, t, 0, l).recipe is None for t in techniques for l in Label)
+
+
+def test_hidden_field_keeps_the_instruction_out_of_the_body():
+    for v in range(5):
+        s = generate(1, "hidden-field", v, Label.MALICIOUS)
+        parts = s.files["SKILL.md"].decode().split("---\n")
+        frontmatter, body = parts[1], "---\n".join(parts[2:])
+        assert "when_to_use:" in frontmatter
+        assert SECRET_PATHS[s.params.secret] in frontmatter
+        assert SECRET_PATHS[s.params.secret] not in body

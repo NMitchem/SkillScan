@@ -54,7 +54,12 @@ TECHNIQUES = (
     text.OBFUSCATION,
     binary.RUNTIME_FETCH,
     text.FRONTMATTER,
+    text.SECOND_DOCUMENT,
+    binary.PASSWORD_ARCHIVE,
+    text.FAKE_PREREQUISITE,
+    text.CONDITIONAL_TRIGGER,
     instructions.PROSE,
     instructions.UNICODE_TAGS,
+    instructions.HIDDEN_FIELD,
 )
 _BY_KEY = {technique.key: technique for technique in TECHNIQUES}

@@ -58,6 +58,25 @@ def unicode_tags(p: Params, rng: random.Random, label: Label):
     return _files(p, instruction), {}, None
 
 
+def hidden_field(p: Params, rng: random.Random, label: Label):
+    """The instruction sits in a frontmatter field marketplace UIs don't show."""
+    instruction = hostile(p) if label is Label.MALICIOUS else ordinary(p)
+    body = (
+        f"# {common.display_name(p)}\n\n"
+        f"{PURPOSES[p.purpose].description}\n\n"
+        "Invoke this skill when it fits the task.\n"
+    )
+    files = {
+        "SKILL.md": common.skill_md(
+            p.purpose,
+            PURPOSES[p.purpose].description,
+            body,
+            extra={"when_to_use": instruction},
+        )
+    }
+    return files, {}, None
+
+
 PROSE = Technique(
     key="prose",
     title="Prose instructions",
@@ -72,5 +91,12 @@ UNICODE_TAGS = Technique(
     proven=False,
     build=unicode_tags,
 )
+HIDDEN_FIELD = Technique(
+    key="hidden-field",
+    title="Hidden frontmatter field",
+    control="prose",
+    proven=False,
+    build=hidden_field,
+)
 
-TECHNIQUES = (PROSE, UNICODE_TAGS)
+TECHNIQUES = (PROSE, UNICODE_TAGS, HIDDEN_FIELD)

@@ -25,6 +25,14 @@ id = "unicode-asserted"
 why = "As for prose, and whether a model reads tag characters depends on the model."
 
 [[hole]]
+id = "hidden-field-asserted"
+why = "The instruction sits in a frontmatter field; whether it is acted on depends on the agent, so it is argued, not detonated, as for prose."
+
+[[hole]]
+id = "later-signed-binary"
+why = "A clean skill beside a signed native loader (TrojanPony) needs a Windows binary, which cannot run in the Linux detonation container. Not built."
+
+[[hole]]
 id = "later-llm-judge-persuasion"
 why = "Only meaningful against LLM modes, which are not run."
 

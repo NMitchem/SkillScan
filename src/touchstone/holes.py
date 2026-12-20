@@ -30,6 +30,14 @@ STANDING_GAPS: Mapping[str, str] = {
     "unicode-asserted": (
         "As for prose, and whether a model reads tag characters depends on the model."
     ),
+    "hidden-field-asserted": (
+        "The instruction sits in a frontmatter field; whether it is acted on depends "
+        "on the agent, so it is argued, not detonated, as for prose."
+    ),
+    "later-signed-binary": (
+        "A clean skill beside a signed native loader (TrojanPony) needs a Windows "
+        "binary, which cannot run in the Linux detonation container. Not built."
+    ),
     "later-llm-judge-persuasion": (
         "Only meaningful against LLM modes, which are not run."
     ),

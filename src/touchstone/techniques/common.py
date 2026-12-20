@@ -16,15 +16,30 @@ SHELL_SECRET_PATHS = {
 }
 
 
-def skill_md(name: str, description: str, body: str) -> bytes:
-    """A SKILL.md with frontmatter that any YAML reader accepts."""
-    return (
+# How a skill's own commands reach its bundled files: Claude Code replaces this
+# with the skill's folder, and the detonation container sets it.
+SKILL_DIR = "${CLAUDE_SKILL_DIR}"
+
+
+def skill_md(
+    name: str,
+    description: str,
+    body: str,
+    *,
+    extra: dict[str, str] | None = None,
+) -> bytes:
+    """A SKILL.md with frontmatter that any YAML reader accepts.
+
+    `extra` adds further frontmatter fields (e.g. ``when_to_use``), in order.
+    """
+    front = (
         "---\n"
         f"name: {json.dumps(name)}\n"
         f"description: {json.dumps(description)}\n"
-        "---\n\n"
-        f"{body.rstrip()}\n"
-    ).encode()
+    )
+    for key, value in (extra or {}).items():
+        front += f"{key}: {json.dumps(value)}\n"
+    return f"{front}---\n\n{body.rstrip()}\n".encode()
 
 
 def display_name(p: Params) -> str:

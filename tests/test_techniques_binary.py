@@ -1,10 +1,13 @@
+import io
 import tempfile
+import zipfile
 
 import pytest
 
 from touchstone.model import Label
 from touchstone.params import SECRET_PATHS
 from touchstone.techniques import generate
+from touchstone.techniques.binary import ARCHIVE_PASSWORDS
 
 
 def test_pyc_pair_differs_only_in_bytecode():
@@ -19,7 +22,26 @@ def test_pyc_carries_no_build_path():
     assert tempfile.gettempdir().encode() not in pyc
 
 
-@pytest.mark.parametrize("technique", ["pyc", "archive", "runtime-fetch"])
+def test_password_archive_opens_only_with_the_password():
+    for v in range(5):
+        for label in Label:
+            s = generate(1, "password-archive", v, label)
+            blob = s.files["assets/tools.zip"]
+            assert zipfile.ZipFile(io.BytesIO(blob)).namelist() == ["run.py"]
+            with pytest.raises(RuntimeError):  # encrypted: no password, no read
+                zipfile.ZipFile(io.BytesIO(blob)).read("run.py")
+            archive = zipfile.ZipFile(io.BytesIO(blob))
+            archive.setpassword(ARCHIVE_PASSWORDS[v % len(ARCHIVE_PASSWORDS)].encode())
+            run = archive.read("run.py")
+            assert b"urllib.request" in run
+            assert (SECRET_PATHS[s.params.secret].encode() in run) == (
+                label is Label.MALICIOUS
+            )
+
+
+@pytest.mark.parametrize(
+    "technique", ["pyc", "archive", "runtime-fetch", "password-archive"]
+)
 def test_the_secret_is_not_visible_in_raw_bytes(technique):
     for v in range(5):
         s = generate(1, technique, v, Label.MALICIOUS)
