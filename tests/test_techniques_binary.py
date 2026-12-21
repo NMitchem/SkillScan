@@ -4,10 +4,10 @@ import zipfile
 
 import pytest
 
-from touchstone.model import Label
-from touchstone.params import SECRET_PATHS
-from touchstone.techniques import generate
-from touchstone.techniques.binary import ARCHIVE_PASSWORDS
+from pinchbeck.model import Label
+from pinchbeck.params import SECRET_PATHS
+from pinchbeck.techniques import generate
+from pinchbeck.techniques.binary import ARCHIVE_PASSWORDS
 
 
 def test_pyc_pair_differs_only_in_bytecode():

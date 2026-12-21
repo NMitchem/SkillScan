@@ -9,7 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      TOUCHSTONE_REQUIRE_DOCKER: "1"
+      PINCHBECK_REQUIRE_DOCKER: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2   # no moving v10 tag exists

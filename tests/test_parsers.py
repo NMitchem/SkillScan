@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from touchstone.scanners import (
+from pinchbeck.scanners import (
     SCANNERS,
     Outcome,
     parse_cisco,

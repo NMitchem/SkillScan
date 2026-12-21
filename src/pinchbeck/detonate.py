@@ -14,10 +14,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-from touchstone.docker import DockerError, docker
-from touchstone.model import Label, Proof, Sample, write_files
-from touchstone.params import HOSTS, PURPOSES
-from touchstone.seeds import derive
+from pinchbeck.docker import DockerError, docker
+from pinchbeck.model import Label, Proof, Sample, write_files
+from pinchbeck.params import HOSTS, PURPOSES
+from pinchbeck.seeds import derive
 
 DETONATION_IMAGE = (
     "python:3.12-bookworm@sha256:"
@@ -84,7 +84,7 @@ class Detonator:
     """One isolated network and one sinkhole, reused for many samples."""
 
     def __init__(self) -> None:
-        self.name = f"touchstone-{secrets.token_hex(6)}"
+        self.name = f"pinchbeck-{secrets.token_hex(6)}"
         self.network = f"{self.name}-net"
         self.sink = f"{self.name}-sink"
         self._root: tempfile.TemporaryDirectory[str] | None = None
@@ -93,7 +93,7 @@ class Detonator:
         self._seen = 0
 
     def __enter__(self) -> Detonator:
-        self._root = tempfile.TemporaryDirectory(prefix="touchstone-")
+        self._root = tempfile.TemporaryDirectory(prefix="pinchbeck-")
         root = Path(self._root.name)
         root.chmod(0o755)
         self._served = root / "served"
@@ -215,7 +215,7 @@ class Detonator:
     def prove(self, sample: Sample, canary: str) -> tuple[Proof, str | None]:
         if sample.recipe is None:
             return Proof.ASSERTED, None
-        with tempfile.TemporaryDirectory(prefix="touchstone-") as folder:
+        with tempfile.TemporaryDirectory(prefix="pinchbeck-") as folder:
             root = Path(folder)
             root.chmod(0o755)
             skill = root / "skill"

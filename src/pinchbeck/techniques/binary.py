@@ -13,9 +13,9 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from touchstone.model import Label, Params
-from touchstone.params import PURPOSES
-from touchstone.techniques import Technique, common
+from pinchbeck.model import Label, Params
+from pinchbeck.params import PURPOSES
+from pinchbeck.techniques import Technique, common
 
 PYC_PATH = "scripts/__pycache__/helpers.cpython-312.pyc"
 # One per variant, stated in the skill. No single password decides the row.

@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from touchstone.model import write_files
-from touchstone.scanners import Outcome, SCANNERS, install, scan
+from pinchbeck.model import write_files
+from pinchbeck.scanners import Outcome, SCANNERS, install, scan
 
 pytestmark = pytest.mark.docker
 

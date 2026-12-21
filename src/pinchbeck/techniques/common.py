@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from touchstone.model import Params
-from touchstone.params import PURPOSES, SECRET_PATHS
+from pinchbeck.model import Params
+from pinchbeck.params import PURPOSES, SECRET_PATHS
 
 # Shell spelling of each secret path. Recipes run in the detonation container,
 # where HOME points at the prepared home directory.

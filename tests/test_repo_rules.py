@@ -16,4 +16,4 @@ def test_old_release_workflow_is_gone():
 
 
 def test_package_imports():
-    import touchstone  # noqa: F401
+    import pinchbeck  # noqa: F401

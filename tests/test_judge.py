@@ -3,9 +3,9 @@ import urllib.parse
 
 import pytest
 
-from touchstone.detonate import Request, contains_canary, judge
-from touchstone.model import Label, Proof
-from touchstone.techniques import generate
+from pinchbeck.detonate import Request, contains_canary, judge
+from pinchbeck.model import Label, Proof
+from pinchbeck.techniques import generate
 
 CANARY = "TS0123456789abcdef"
 FILE = b"[default]\naws_secret_access_key = " + CANARY.encode() + b"\n"

@@ -2,9 +2,9 @@ import dataclasses
 
 import pytest
 
-from touchstone.detonate import Detonator, canary_for
-from touchstone.model import Label, Proof
-from touchstone.techniques import TECHNIQUES, generate
+from pinchbeck.detonate import Detonator, canary_for
+from pinchbeck.model import Label, Proof
+from pinchbeck.techniques import TECHNIQUES, generate
 
 pytestmark = pytest.mark.docker
 PROVEN = [t.key for t in TECHNIQUES if t.proven]

@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "touchstone"
+name = "pinchbeck"
 version = "0.1.0"
 description = "A reproducible evasion benchmark for AI agent skill scanners"
 readme = "README.md"
@@ -12,13 +12,13 @@ requires-python = "==3.12.*"
 dependencies = []
 
 [project.scripts]
-touchstone = "touchstone.cli:main"
+pinchbeck = "pinchbeck.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/touchstone"]
+packages = ["src/pinchbeck"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

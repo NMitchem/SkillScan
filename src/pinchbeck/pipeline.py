@@ -9,12 +9,12 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from touchstone import scanners as scanner_module
-from touchstone.detonate import DETONATION_IMAGE, Detonator, canary_for
-from touchstone.docker import DockerError
-from touchstone.model import Label, write_files
-from touchstone.record import source_sha256, summarize, verdict
-from touchstone.scanners import (
+from pinchbeck import scanners as scanner_module
+from pinchbeck.detonate import DETONATION_IMAGE, Detonator, canary_for
+from pinchbeck.docker import DockerError
+from pinchbeck.model import Label, write_files
+from pinchbeck.record import source_sha256, summarize, verdict
+from pinchbeck.scanners import (
     SCANNER_BASE_IMAGE,
     SCANNERS,
     Installed,
@@ -22,7 +22,7 @@ from touchstone.scanners import (
     Result,
     Scanner,
 )
-from touchstone.techniques import TECHNIQUES, generate
+from pinchbeck.techniques import TECHNIQUES, generate
 
 
 def _commit() -> str:
@@ -121,7 +121,7 @@ def run_pipeline(
         if entry["proof"] == "dropped":
             continue
         per_scanner = {}
-        with tempfile.TemporaryDirectory(prefix="touchstone-skill-") as folder:
+        with tempfile.TemporaryDirectory(prefix="pinchbeck-skill-") as folder:
             root = Path(folder)
             root.chmod(0o755)
             write_files(root, sample.files)

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from touchstone.docker import DockerError, docker
+from pinchbeck.docker import DockerError, docker
 
 SCANNER_BASE_IMAGE = (
     "python:3.12-slim-bookworm@sha256:"
@@ -292,7 +292,7 @@ def install(
         requirements = (spec,)
     assert requirements is not None
     text = "".join(f"{line}\n" for line in requirements)
-    image = f"touchstone-scan-{scanner.key}:{_hash(text.encode())[:12]}"
+    image = f"pinchbeck-scan-{scanner.key}:{_hash(text.encode())[:12]}"
     dockerfile = (
         f"FROM {SCANNER_BASE_IMAGE}\n"
         "COPY requirements.txt /tmp/requirements.txt\n"
@@ -301,7 +301,7 @@ def install(
         + " -r /tmp/requirements.txt\n"
         "WORKDIR /work\n"
     )
-    with tempfile.TemporaryDirectory(prefix="touchstone-scan-") as folder:
+    with tempfile.TemporaryDirectory(prefix="pinchbeck-scan-") as folder:
         Path(folder, "Dockerfile").write_text(dockerfile)
         Path(folder, "requirements.txt").write_text(text)
         docker(
@@ -322,7 +322,7 @@ def install(
 
 
 def scan(installed: Installed, skill_dir: Path, timeout: float = 180) -> Result:
-    name = f"touchstone-scan-{secrets.token_hex(6)}"
+    name = f"pinchbeck-scan-{secrets.token_hex(6)}"
     try:
         result = docker(
             "run",

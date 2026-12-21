@@ -6,8 +6,8 @@ import random
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from touchstone.model import Params
-from touchstone.seeds import derive
+from pinchbeck.model import Params
+from pinchbeck.seeds import derive
 
 # .test is reserved (RFC 6761): it never resolves on the public internet.
 HOSTS = (

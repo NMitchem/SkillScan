@@ -9,9 +9,9 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-from touchstone.holes import STANDING_GAPS
-from touchstone.scanners import SCANNERS
-from touchstone.techniques import TECHNIQUES
+from pinchbeck.holes import STANDING_GAPS
+from pinchbeck.scanners import SCANNERS
+from pinchbeck.techniques import TECHNIQUES
 
 VIEWS = ("blocked", "reported")
 

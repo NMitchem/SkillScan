@@ -6,9 +6,9 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from touchstone.model import Label, Params, Sample
-from touchstone.params import params_for
-from touchstone.seeds import derive
+from pinchbeck.model import Label, Params, Sample
+from pinchbeck.params import params_for
+from pinchbeck.seeds import derive
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ def generate(master: int, technique: str, variant: int, label: Label) -> Sample:
     )
 
 
-from touchstone.techniques import binary, instructions, text  # noqa: E402
+from pinchbeck.techniques import binary, instructions, text  # noqa: E402
 
 TECHNIQUES = (
     text.CONTROL,

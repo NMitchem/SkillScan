@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from touchstone.docker import DockerError
-from touchstone.holes import STANDING_GAPS, load_holes
-from touchstone.model import Proof
-from touchstone.pipeline import run_pipeline
-from touchstone.record import differences, summarize, verdict
-from touchstone.scanners import SCANNERS
+from pinchbeck.docker import DockerError
+from pinchbeck.holes import STANDING_GAPS, load_holes
+from pinchbeck.model import Proof
+from pinchbeck.pipeline import run_pipeline
+from pinchbeck.record import differences, summarize, verdict
+from pinchbeck.scanners import SCANNERS
 
 RECORD = {
     "format": 1,

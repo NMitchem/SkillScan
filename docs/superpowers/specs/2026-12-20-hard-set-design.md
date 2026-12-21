@@ -1,5 +1,7 @@
 # Touchstone hard set: five more techniques
 
+> Renamed from touchstone to **pinchbeck** on 2026-12-21, because the old name was taken on PyPI and npm and used by other AI benchmarks. This document keeps the old name.
+
 Date: 2026-12-20. Status: draft for the owner's approval. Extends the benchmark in
 `2026-12-07-scanner-evasion-benchmark-design.md` from 10 techniques to 15.
 

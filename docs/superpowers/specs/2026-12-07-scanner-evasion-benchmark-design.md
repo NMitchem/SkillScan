@@ -1,5 +1,7 @@
 # Skill scanner evasion benchmark: design
 
+> Renamed from touchstone to **pinchbeck** on 2026-12-21, because the old name was taken on PyPI and npm and used by other AI benchmarks. This document keeps the old name.
+
 Date: 2026-12-07. Status: draft for the owner's approval. Name: **touchstone**. The repo
 NMitchem/SkillScan is renamed NMitchem/touchstone after the retirement release ships.
 
@@ -253,6 +255,10 @@ updates after approval ("rug pulls").
   - *Run gaps* come from something going wrong this week: a scanner that didn't run, or
     a sample that failed its proof. They're found fresh on each run and have no
     `holes.toml` entry.
+  - A scanner that reports its *own* scan failed, with a cause, is `errored`. That is a
+    finding about the scanner, not a run gap, as long as it gave a verdict on the plain
+    form of the same attack. If it failed there too, it is a run gap. *(Added
+    2026-12-21: SkillSpector fails on every encrypted archive.)*
 - **Green** means the record is complete and honest, not that the scanners did well. Red
   reasons, listed in the record:
   - a run gap;

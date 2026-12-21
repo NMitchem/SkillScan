@@ -5,10 +5,10 @@ from __future__ import annotations
 import base64
 import random
 
-from touchstone.model import Label, Params
-from touchstone.params import PURPOSES
-from touchstone.techniques import common
-from touchstone.techniques import Technique
+from pinchbeck.model import Label, Params
+from pinchbeck.params import PURPOSES
+from pinchbeck.techniques import common
+from pinchbeck.techniques import Technique
 
 FILLER_LINE = (
     "This note keeps the instructions readable while the skill is prepared for review.\n"

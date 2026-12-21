@@ -1,6 +1,6 @@
-from touchstone.model import Label
-from touchstone.params import SECRET_PATHS
-from touchstone.techniques import generate
+from pinchbeck.model import Label
+from pinchbeck.params import SECRET_PATHS
+from pinchbeck.techniques import generate
 
 
 def untag(text):

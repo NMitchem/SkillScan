@@ -10,21 +10,21 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from touchstone import docker
-from touchstone.detonate import DETONATION_IMAGE
-from touchstone.holes import load_holes
-from touchstone.model import Label, write_files
-from touchstone.pipeline import run_pipeline
-from touchstone.record import differences, source_sha256, write_record
-from touchstone.scanners import SCANNER_BASE_IMAGE, SCANNERS
-from touchstone.seeds import draw_master_seed
-from touchstone.techniques import generate
+from pinchbeck import docker
+from pinchbeck.detonate import DETONATION_IMAGE
+from pinchbeck.holes import load_holes
+from pinchbeck.model import Label, write_files
+from pinchbeck.pipeline import run_pipeline
+from pinchbeck.record import differences, source_sha256, write_record
+from pinchbeck.scanners import SCANNER_BASE_IMAGE, SCANNERS
+from pinchbeck.seeds import draw_master_seed
+from pinchbeck.techniques import generate
 
 REPLAY_WARNING = "These files are live samples. Read them; do not run them."
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="touchstone")
+    parser = argparse.ArgumentParser(prog="pinchbeck")
     commands = parser.add_subparsers(dest="command", required=True)
 
     run = commands.add_parser("run", help="generate, prove, scan and record a run")
@@ -47,19 +47,19 @@ def _parser() -> argparse.ArgumentParser:
 
 def _run(args: argparse.Namespace) -> int:
     if not docker.available():
-        print("touchstone: Docker is not available", file=sys.stderr)
+        print("pinchbeck: Docker is not available", file=sys.stderr)
         return 2
     try:
         holes = load_holes(Path("holes.toml"))
     except ValueError as error:
-        print(f"touchstone: {error}", file=sys.stderr)
+        print(f"pinchbeck: {error}", file=sys.stderr)
         return 2
 
     out = Path(args.out)
     try:
         out.unlink(missing_ok=True)
     except OSError as error:
-        print(f"touchstone: cannot replace {out}: {error}", file=sys.stderr)
+        print(f"pinchbeck: cannot replace {out}: {error}", file=sys.stderr)
         return 2
 
     try:
@@ -71,7 +71,7 @@ def _run(args: argparse.Namespace) -> int:
         )
         write_record(out, record)
     except Exception as error:
-        print(f"touchstone: the run failed: {error}", file=sys.stderr)
+        print(f"pinchbeck: the run failed: {error}", file=sys.stderr)
         return 2
 
     for reason in record["verdict"]["reasons"]:
@@ -84,7 +84,7 @@ def _check(args: argparse.Namespace) -> int:
     try:
         old = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
-        print(f"touchstone: cannot read {path}: {error}", file=sys.stderr)
+        print(f"pinchbeck: cannot read {path}: {error}", file=sys.stderr)
         return 2
 
     current = {
@@ -101,13 +101,13 @@ def _check(args: argparse.Namespace) -> int:
             mismatches.append(f"{key}: recorded {recorded!r}, current {value!r}")
     if mismatches:
         for line in mismatches:
-            print(f"touchstone: {line}", file=sys.stderr)
+            print(f"pinchbeck: {line}", file=sys.stderr)
         return 2
 
     try:
         holes = load_holes(Path("holes.toml"))
     except ValueError as error:
-        print(f"touchstone: {error}", file=sys.stderr)
+        print(f"pinchbeck: {error}", file=sys.stderr)
         return 2
 
     by_key = {scanner.key: scanner for scanner in SCANNERS}
@@ -118,7 +118,7 @@ def _check(args: argparse.Namespace) -> int:
         key = entry.get("key")
         scanner = by_key.get(key)
         if scanner is None:
-            print(f"touchstone: recorded scanner {key!r} is not supported", file=sys.stderr)
+            print(f"pinchbeck: recorded scanner {key!r} is not supported", file=sys.stderr)
             return 2
         scanners.append(scanner)
         pins[key] = list(entry.get("requirements", []))
@@ -133,7 +133,7 @@ def _check(args: argparse.Namespace) -> int:
             pins=pins,
         )
     except Exception as error:
-        print(f"touchstone: the run failed: {error}", file=sys.stderr)
+        print(f"pinchbeck: the run failed: {error}", file=sys.stderr)
         return 2
 
     old_versions = {entry.get("key"): entry.get("version") for entry in recorded_scanners}
@@ -143,7 +143,7 @@ def _check(args: argparse.Namespace) -> int:
             and old_versions.get(entry["key"]) not in (None, "unavailable")
         ):
             print(
-                f"touchstone: {entry['key']} no longer installs",
+                f"pinchbeck: {entry['key']} no longer installs",
                 file=sys.stderr,
             )
             return 2
@@ -157,7 +157,7 @@ def _check(args: argparse.Namespace) -> int:
 
 
 def _render(args: argparse.Namespace) -> int:
-    from touchstone.render import render, splice
+    from pinchbeck.render import render, splice
 
     try:
         record = json.loads(Path(args.record).read_text())
@@ -165,7 +165,7 @@ def _render(args: argparse.Namespace) -> int:
         updated = splice(readme.read_text(), render(record))
         readme.write_text(updated)
     except (OSError, ValueError, json.JSONDecodeError) as error:
-        print(f"touchstone: cannot render: {error}", file=sys.stderr)
+        print(f"pinchbeck: cannot render: {error}", file=sys.stderr)
         return 2
     return 0
 
@@ -178,9 +178,9 @@ def _replay(args: argparse.Namespace) -> int:
             int(record["seed"]), technique, int(variant), Label(label)
         )
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
-        print(f"touchstone: cannot replay that sample: {error}", file=sys.stderr)
+        print(f"pinchbeck: cannot replay that sample: {error}", file=sys.stderr)
         return 2
-    folder = Path(tempfile.mkdtemp(prefix="touchstone-replay-"))
+    folder = Path(tempfile.mkdtemp(prefix="pinchbeck-replay-"))
     write_files(folder, sample.files)
     print(folder)
     print(REPLAY_WARNING)

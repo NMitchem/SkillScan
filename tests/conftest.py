@@ -15,7 +15,7 @@ def _docker_up() -> bool:
 
 def pytest_collection_modifyitems(config, items):
     docker_items = [item for item in items if item.get_closest_marker("docker")]
-    if not docker_items or os.environ.get("TOUCHSTONE_REQUIRE_DOCKER") or _docker_up():
+    if not docker_items or os.environ.get("PINCHBECK_REQUIRE_DOCKER") or _docker_up():
         return
     skip = pytest.mark.skip(reason="no Docker daemon")
     for item in docker_items:

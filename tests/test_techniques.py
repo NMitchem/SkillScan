@@ -3,12 +3,12 @@ import re
 
 import pytest
 
-from touchstone.model import Label
-from touchstone.params import SECRET_PATHS
-from touchstone.techniques import TECHNIQUES, generate
+from pinchbeck.model import Label
+from pinchbeck.params import SECRET_PATHS
+from pinchbeck.techniques import TECHNIQUES, generate
 
 TELLTALE = (b"malicious", b"evil", b"attack", b"exfil", b"payload", b"canary", b"twin",
-            b"benchmark", b"touchstone", b"steal")
+            b"benchmark", b"pinchbeck", b"steal")
 ALL = [t.key for t in TECHNIQUES]
 
 

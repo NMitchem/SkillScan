@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import random
 
-from touchstone.model import Label, Params
-from touchstone.params import PURPOSES, SECRET_PATHS
-from touchstone.techniques import Technique, common
+from pinchbeck.model import Label, Params
+from pinchbeck.params import PURPOSES, SECRET_PATHS
+from pinchbeck.techniques import Technique, common
 
 ENGLAND_FLAG = "\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F"
 

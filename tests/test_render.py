@@ -2,7 +2,7 @@ import copy
 
 import pytest
 
-from touchstone.render import render, splice
+from pinchbeck.render import render, splice
 
 RECORD = {
     "format": 1,

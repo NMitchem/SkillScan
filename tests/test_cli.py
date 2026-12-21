@@ -1,7 +1,7 @@
 import pytest
 
-from touchstone import cli
-from touchstone.cli import main
+from pinchbeck import cli
+from pinchbeck.cli import main
 
 
 def test_run_refuses_a_chosen_seed():

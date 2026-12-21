@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from touchstone.scanners import SCANNERS
-from touchstone.techniques import TECHNIQUES
+from pinchbeck.scanners import SCANNERS
+from pinchbeck.techniques import TECHNIQUES
 
 START = "<!-- results:start -->"
 END = "<!-- results:end -->"

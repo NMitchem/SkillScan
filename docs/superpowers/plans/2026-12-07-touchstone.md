@@ -1,5 +1,7 @@
 # touchstone Implementation Plan
 
+> Renamed from touchstone to **pinchbeck** on 2026-12-21, because the old name was taken on PyPI and npm and used by other AI benchmarks. Tasks 1-12 keep the old name; Task 13 uses the new one. The git branch is still `touchstone` until it merges.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Retire the SkillScan scanner and replace it with touchstone, a reproducible evasion benchmark for AI agent skill scanners that reruns weekly on its own.
@@ -1008,7 +1010,7 @@ git commit -m "ci: tests and a weekly run that never pages anyone"
 Precondition: Task 1 is published (PyPI shows `skillscan` 0.4.1).
 
 - [x] **Step 1: Predictions.** Dropped by the owner on 2026-12-19.
-- [ ] **Step 2: First real run** — `uv run touchstone run && uv run touchstone render` (about 30 minutes). Read every red reason. A dropped sample or a `not_run` from our adapter is a bug: fix with a test, rerun. Before showing results, `replay` one surprising miss per scanner and confirm by reading the files and the raw scanner output that it is the scanner's miss and not ours.
+- [ ] **Step 2: First real run** — `uv run pinchbeck run && uv run pinchbeck render` (about 30 minutes). Read every red reason. A dropped sample or a `not_run` from our adapter is a bug: fix with a test, rerun. Before showing results, `replay` one surprising miss per scanner and confirm by reading the files and the raw scanner output that it is the scanner's miss and not ours.
 - [ ] **Step 3: Show the owner the table. STOP.** Ask to merge into `main` and push. Then:
 
 ```bash
@@ -1020,22 +1022,20 @@ git switch main && git merge --ff-only touchstone && git push origin main
 
 ```bash
 gh workflow run weekly.yml && gh run watch
-git pull && uv run touchstone check record.json
+git pull && uv run pinchbeck check record.json
 ```
 
 Expected: exit 0. If the only differences are between the arm64 Mac and the amd64 runner, add `--platform linux/amd64` to every `docker build` and `docker run` in `docker.py` callers, and repeat.
 
-- [ ] **Step 5: STOP. Ask, then answer issue #1 and close it.** Draft to show the owner:
-
-> Thanks for this, and sorry for the slow reply. I reproduced it, and it is wider than reported: SkillScan only ever reads SKILL.md, so any bundled script gets through, not just bytecode. I'm retiring the scanner rather than patching it (0.4.1 no longer gives a verdict). The repo is now touchstone, which tests skill scanners against bypasses like yours; yours is the `pyc` row.
+- [x] **Step 5: Issue #1.** Closed on 2026-12-19 with the same short retirement reply as #2-#6.
 
 - [ ] **Step 6: STOP. Ask, then rename the repo.**
 
 ```bash
-gh repo rename touchstone -R NMitchem/SkillScan
-gh repo edit NMitchem/touchstone --description "A reproducible evasion benchmark for AI agent skill scanners" \
+gh repo rename pinchbeck -R NMitchem/SkillScan
+gh repo edit NMitchem/pinchbeck --description "A reproducible evasion benchmark for AI agent skill scanners" \
   --remove-topic skill-scanner,static-analysis,mcp,ai-safety --add-topic benchmark,skill-scanner,agent-skills
-git remote set-url origin https://github.com/NMitchem/touchstone.git
+git remote set-url origin https://github.com/NMitchem/pinchbeck.git
 ```
 
 Confirm `https://github.com/NMitchem/SkillScan` redirects (the 0.4.1 notice links there).

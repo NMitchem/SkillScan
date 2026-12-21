@@ -1,9 +1,9 @@
 import dataclasses
 import stat
 
-from touchstone.model import Label, Params, Sample, write_files
-from touchstone.params import HOSTS, PURPOSES, SECRET_PATHS, params_for
-from touchstone.seeds import derive, draw_master_seed
+from pinchbeck.model import Label, Params, Sample, write_files
+from pinchbeck.params import HOSTS, PURPOSES, SECRET_PATHS, params_for
+from pinchbeck.seeds import derive, draw_master_seed
 
 
 def test_derive_is_stable_and_separates_parts():
