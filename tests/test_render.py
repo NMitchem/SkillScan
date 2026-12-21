@@ -101,3 +101,29 @@ def test_a_twin_with_the_same_files_is_not_counted_as_a_false_alarm():
     assert "twins: 1 blocked, 1 reported" in pyc and "‡" not in pyc
     assert "twins: same files ‡" in fetch and "1 reported<br>twins: 1" not in fetch
     assert any(line.startswith("`‡`") for line in lines)
+
+
+def _with_errors(errored, malicious):
+    record = _real_scanners()
+    row = record["summary"]["skillspector"]["techniques"]["pyc"]
+    row.update(malicious=malicious, blocked=0, reported=0, errored=errored)
+    record["results"] = {"pyc-0-malicious": {"skillspector": {
+        "outcome": "errored", "error": "execution unsuccessful (archive_encrypted)"}}}
+    return render(record).splitlines()
+
+
+def test_a_row_the_scanner_failed_on_says_so_and_gives_the_cause():
+    lines = _with_errors(errored=2, malicious=0)
+    [pyc] = [line for line in lines if line.startswith("| pyc |")]
+    assert pyc.startswith("| pyc | scan failed § |")
+    [note] = [line for line in lines if line.startswith("`§`")]
+    assert "SkillSpector (static only) on pyc: execution unsuccessful (archive_encrypted)" in note
+
+
+def test_a_row_the_scanner_partly_failed_on_keeps_its_counts():
+    [pyc] = [x for x in _with_errors(errored=1, malicious=1) if x.startswith("| pyc |")]
+    assert "0/1 blocked" in pyc and "1 scan failed §" in pyc
+
+
+def test_no_failed_scan_means_no_failure_note():
+    assert "§" not in render(_real_scanners())

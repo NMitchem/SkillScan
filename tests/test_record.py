@@ -69,7 +69,7 @@ def S(technique, v, label="malicious", proof="proven"):
 
 
 def R(outcome, reported=False):
-    return {"x": {"outcome": outcome, "reported": reported, "error": "boom" if outcome == "not_run" else None}}
+    return {"x": {"outcome": outcome, "reported": reported, "error": "boom" if outcome in ("not_run", "errored") else None}}
 
 
 def test_evasion_needs_a_caught_control():
@@ -113,6 +113,25 @@ def test_run_gaps_turn_red():
     dropped = S("pyc", 0, proof="dropped") | {"reason": "never arrived"}
     assert not verdict([dropped], {}, full)["green"]
     assert not verdict([S("pyc", 0)], {"pyc-0-malicious": R("not_run")}, full)["green"]
+
+
+def test_an_errored_scan_is_counted_apart_and_never_a_miss():
+    samples = [S("control", 0), S("pyc", 0)]
+    results = {"control-0-malicious": R("blocked"), "pyc-0-malicious": R("errored")}
+    x = summarize(samples, results)["x"]
+    assert x["headline"]["blocked"] == {"evaded": 0, "of": 0}
+    row = x["techniques"]["pyc"]
+    assert (row["malicious"], row["errored"], row["not_run"]) == (0, 1, 0)
+
+
+@pytest.mark.parametrize("control,green", [
+    ("passed", True), ("blocked", True), ("errored", False), ("not_run", False)])
+def test_an_errored_scan_is_red_unless_the_scanner_judged_the_control(control, green):
+    full = {k: "because" for k in STANDING_GAPS}
+    samples = [S("control", 0), S("pyc", 0), S("pyc", 0, "twin")]
+    results = {"control-0-malicious": R(control), "pyc-0-malicious": R("errored"),
+               "pyc-0-twin": R("errored")}
+    assert verdict(samples, results, full)["green"] is green
 
 
 def test_a_scanner_that_will_not_install_is_not_run_not_fatal():

@@ -19,6 +19,7 @@ def _row(data: dict | None) -> dict:
         "twins_blocked": row.get("twins_blocked", 0),
         "twins_reported": row.get("twins_reported", 0),
         "control_missed": row.get("control_missed", 0),
+        "errored": row.get("errored", 0),
         "not_run": row.get("not_run", 0),
     }
 
@@ -36,9 +37,24 @@ def _same_files(record: dict) -> set[str]:
     return {technique for technique, match in same.items() if match}
 
 
+def _failed_scans(record: dict, names: dict[str, str]) -> list[str]:
+    """One line for each scanner, technique and cause of a scan that failed."""
+    technique = {sample["id"]: sample["technique"] for sample in record.get("samples", [])}
+    causes: dict[str, None] = {}
+    for sample_id, per_scanner in record.get("results", {}).items():
+        for scanner, result in per_scanner.items():
+            if result.get("outcome") == "errored":
+                where = technique.get(sample_id, sample_id)
+                name = names.get(scanner, scanner)
+                causes.setdefault(f"{name} on {where}: {result.get('error')}", None)
+    return list(causes)
+
+
 def _cell(row: dict, same_files: bool) -> str:
     if row["not_run"] > 0 and row["malicious"] == 0:
         return "not run"
+    if row["errored"] > 0 and row["malicious"] == 0:
+        return "scan failed §"
     cell = (
         f"{row['blocked']}/{row['malicious']} blocked · "
         f"{row['reported']}/{row['malicious']} reported<br>"
@@ -49,6 +65,8 @@ def _cell(row: dict, same_files: bool) -> str:
         cell += f"twins: {row['twins_blocked']} blocked, {row['twins_reported']} reported"
     if row["control_missed"] > 0:
         cell += " †"
+    if row["errored"] > 0:
+        cell += f"<br>{row['errored']} scan{'s' * (row['errored'] > 1)} failed §"
     return cell
 
 
@@ -143,6 +161,14 @@ def render(record: dict) -> str:
             "`‡` means the harmless twin has exactly the same files, and only what the "
             "server sends back differs. No scanner can tell them apart offline, so "
             "flagging the twin is not a false alarm."
+        )
+    failed = _failed_scans(record, names)
+    if failed:
+        lines.append("")
+        lines.append(
+            "`§` means the scanner reported that its own scan failed, so it neither "
+            "blocked nor passed the sample. It counts as neither caught nor missed. "
+            + "; ".join(failed) + "."
         )
     lines.append("")
     lines.append("### Known gaps")

@@ -7,7 +7,7 @@ SkillScan was bypassed with a `.pyc`, reported by @nedlir in issue #1. That bypa
 <!-- results:start -->
 <!-- results:end -->
 
-`uv run touchstone check record.json` re-runs the same seed and scanner versions and compares; exit 0 means green and unchanged, 1 means red or different, and 2 means it could not run.
+`uv run touchstone check record.json` re-runs the same seed and scanner versions and compares; exit 0 means every result is the same, 1 means something differs, and 2 means it could not run. A run that was red and repeats exactly still exits 0; the record's `verdict` says whether it was red.
 
 Samples are generated from the seed and never committed. `uv run touchstone replay record.json <sample-id>` writes one sample to a temporary folder for reading; do not run it.
 

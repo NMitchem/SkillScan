@@ -25,6 +25,7 @@ def _technique_row() -> dict[str, int]:
         "twins_blocked": 0,
         "twins_reported": 0,
         "control_missed": 0,
+        "errored": 0,
         "not_run": 0,
     }
 
@@ -53,8 +54,8 @@ def summarize(samples: list[dict], results: dict) -> dict:
             if result is None:
                 continue
             row = rows.setdefault(sample["technique"], _technique_row())
-            if result.get("outcome") == "not_run":
-                row["not_run"] += 1
+            if result.get("outcome") in ("errored", "not_run"):
+                row[result["outcome"]] += 1
                 continue
             if result.get("outcome") not in ("blocked", "passed"):
                 continue
@@ -134,6 +135,15 @@ def summarize(samples: list[dict], results: dict) -> dict:
     return summary
 
 
+def _judged_the_control(sample: dict, scanner: str, results: Mapping) -> bool:
+    """Whether the scanner gave a verdict on the same attack in plain form."""
+    control = {t.key: t.control for t in TECHNIQUES}.get(sample["technique"])
+    if not control:
+        return False
+    result = results.get(f"{control}-{sample['variant']}-malicious", {}).get(scanner)
+    return result is not None and result.get("outcome") in ("blocked", "passed")
+
+
 def verdict(
     samples: list[dict], results: dict, holes: Mapping[str, str]
 ) -> dict:
@@ -150,11 +160,19 @@ def verdict(
         missed = 0
         first_error = None
         for sample in samples:
-            result = results.get(sample["id"], {}).get(scanner)
-            if result is not None and result.get("outcome") == "not_run":
+            outcome = (results.get(sample["id"], {}).get(scanner) or {}).get("outcome")
+            # A scan that fails only on the disguised form is a finding about the
+            # scanner. One that fails on the plain form too means a broken run.
+            if outcome == "not_run" or (
+                outcome == "errored"
+                and not _judged_the_control(sample, scanner, results)
+            ):
                 missed += 1
                 if first_error is None:
-                    first_error = result.get("error") or "no error reported"
+                    first_error = (
+                        results[sample["id"]][scanner].get("error")
+                        or "no error reported"
+                    )
         if missed:
             title = titles.get(scanner, scanner)
             reasons.append(f"{title} did not run on {missed} samples: {first_error}")

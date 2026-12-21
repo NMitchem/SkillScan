@@ -67,15 +67,19 @@ def ss_failed(*reason_codes):
     ).encode()
 
 
-def test_skillspector_failed_scan_is_not_run_and_names_the_cause():
+def test_skillspector_failed_scan_is_errored_and_names_the_cause():
     r = parse_skillspector(2, ss_failed("archive_encrypted", "opaque_content"))
-    assert r.outcome is Outcome.NOT_RUN
+    assert (r.outcome, r.reported) == (Outcome.ERRORED, False)
     assert "archive_encrypted" in r.error
 
 
-def test_skillspector_unsuccessful_execution_is_not_run_on_any_exit():
-    for code in (0, 1, 2):
-        assert parse_skillspector(code, ss_failed("archive_encrypted")).outcome is Outcome.NOT_RUN
+def test_skillspector_failed_scan_without_a_cause_is_not_run():
+    assert parse_skillspector(2, ss_failed()).outcome is Outcome.NOT_RUN
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_skillspector_failed_scan_on_the_wrong_exit_is_not_run(code):
+    assert parse_skillspector(code, ss_failed("archive_encrypted")).outcome is Outcome.NOT_RUN
 
 
 def test_skillspector_exit_three_is_still_unexpected():
