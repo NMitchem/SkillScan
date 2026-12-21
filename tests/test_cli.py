@@ -37,3 +37,17 @@ def test_replay_writes_a_sample_and_no_record(tmp_path, capsys):
     assert main(["replay", str(rec), "pyc-0-malicious"]) == 0
     assert "do not run them" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == [rec]
+
+
+def test_render_writes_the_readme_and_the_results_page(tmp_path):
+    pages = {name: tmp_path / name for name in ("README.md", "RESULTS.md")}
+    for page in pages.values():
+        page.write_text("top\n<!-- results:start -->\n<!-- results:end -->\nend\n")
+    code = main([
+        "render", "--record", "record.json",
+        "--readme", str(pages["README.md"]), "--results", str(pages["RESULTS.md"]),
+    ])
+    assert code == 0
+    assert "How the attack is hidden" in pages["README.md"].read_text()
+    assert "### Known gaps" in pages["RESULTS.md"].read_text()
+    assert "### Known gaps" not in pages["README.md"].read_text()

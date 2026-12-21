@@ -34,9 +34,10 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="re-run a record and compare")
     check.add_argument("record")
 
-    render = commands.add_parser("render", help="write the README results block")
+    render = commands.add_parser("render", help="write the results into README.md and RESULTS.md")
     render.add_argument("--record", default="record.json")
     render.add_argument("--readme", default="README.md")
+    render.add_argument("--results", default="RESULTS.md")
 
     replay = commands.add_parser("replay", help="write one sample so a human can read it")
     replay.add_argument("record")
@@ -157,13 +158,17 @@ def _check(args: argparse.Namespace) -> int:
 
 
 def _render(args: argparse.Namespace) -> int:
-    from pinchbeck.render import render, splice
+    from pinchbeck.render import render, render_summary, splice
 
     try:
         record = json.loads(Path(args.record).read_text())
-        readme = Path(args.readme)
-        updated = splice(readme.read_text(), render(record))
-        readme.write_text(updated)
+        pages = {
+            Path(args.readme): render_summary(record),
+            Path(args.results): render(record),
+        }
+        updated = {page: splice(page.read_text(), block) for page, block in pages.items()}
+        for page, text in updated.items():
+            page.write_text(text)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"pinchbeck: cannot render: {error}", file=sys.stderr)
         return 2

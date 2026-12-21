@@ -241,9 +241,12 @@ def differences(old: dict, new: dict) -> list[str]:
 
 
 def source_sha256() -> str:
+    """Hash the code that decides results. Rewording a page changes no result."""
     root = Path(__file__).parent
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*.py")):
+        if path == root / "render.py":
+            continue
         data = path.read_bytes()
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(b"\0")

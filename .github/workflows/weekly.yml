@@ -24,6 +24,6 @@ jobs:
           uv run --locked pinchbeck render
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add record.json README.md
+          git add record.json README.md RESULTS.md
           git commit -m "chore: weekly run $(date -u +%F)"
           git push
