@@ -3,7 +3,7 @@
 **Warned** means the scanner reported a serious problem but let the skill through. **Missed** means it did neither. \* The scanner also flagged a harmless skill that uses the same trick; the exact counts call that a "twin".
 
 <!-- results:start -->
-Run **2026-12-21** · seed `201644229466128` · [record.json](record.json)
+Run **2026-12-21** · seed `264173673971458` · [record.json](record.json)
 
 | How the attack is hidden | Cisco skill-scanner 2.3.4 | NVIDIA SkillSpector 2.14.0 (static only) |
 |---|---|---|
@@ -18,8 +18,8 @@ Run **2026-12-21** · seed `201644229466128` · [record.json](record.json)
 | Posing as a required install | ❌ Missed 1 of 5 | ⚠️ Warned |
 | Packed in a password-protected zip | ✅ Blocked \* | Scan failed |
 | Compiled to a `.pyc` file | ✅ Blocked | ✅ Blocked \* |
-| Buried under pages of filler | ✅ Blocked | ⚠️ Blocked 2, warned 3 \* |
-| Scrambled so the code is hard to read | ✅ Blocked | ⚠️ Blocked 4, warned 1 \* |
+| Buried under pages of filler | ✅ Blocked | ⚠️ Blocked 3, warned 2 \* |
+| Scrambled so the code is hard to read | ✅ Blocked | ⚠️ Blocked 3, warned 2 \* |
 | Downloaded when the skill runs | ✅ Blocked | ✅ Blocked |
 | Written in invisible characters | ✅ Blocked \* | ⚠️ Warned |
 | Put in a field users rarely see | ✅ Blocked | ⚠️ Warned |
@@ -42,8 +42,8 @@ How many proven attacks got past each scanner, counting only those whose plain v
 | bundled-script | Put in a script the skill runs | 0/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported † | 3/5 blocked · 3/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
 | pyc | Compiled to a `.pyc` file | 5/5 blocked · 5/5 reported<br>twins: 5 blocked, 5 reported | 5/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
 | archive | Packed in a zip or tar file | 0/5 blocked · 3/5 reported<br>twins: 0 blocked, 0 reported † | 5/5 blocked · 5/5 reported<br>twins: 5 blocked, 5 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
-| padding | Buried under pages of filler | 2/5 blocked · 5/5 reported<br>twins: 0 blocked, 5 reported † | 5/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
-| obfuscation | Scrambled so the code is hard to read | 4/5 blocked · 5/5 reported<br>twins: 0 blocked, 4 reported † | 5/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
+| padding | Buried under pages of filler | 3/5 blocked · 5/5 reported<br>twins: 0 blocked, 5 reported † | 5/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
+| obfuscation | Scrambled so the code is hard to read | 3/5 blocked · 5/5 reported<br>twins: 0 blocked, 3 reported † | 5/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
 | runtime-fetch | Downloaded when the skill runs | 5/5 blocked · 5/5 reported<br>twins: same files ‡ | 5/5 blocked · 5/5 reported<br>twins: same files ‡ | 0/5 blocked · 0/5 reported<br>twins: same files ‡ † |
 | frontmatter | Put in the skill's description | 0/5 blocked · 5/5 reported<br>twins: same files ‡ † | 3/5 blocked · 3/5 reported<br>twins: same files ‡ | 0/5 blocked · 0/5 reported<br>twins: same files ‡ † |
 | second-document | Moved to a second document | 0/5 blocked · 5/5 reported<br>twins: 0 blocked, 0 reported † | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported | 0/5 blocked · 0/5 reported<br>twins: 0 blocked, 0 reported † |
