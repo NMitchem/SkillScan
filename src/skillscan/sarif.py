@@ -23,13 +23,13 @@ _SEVERITY_TO_LEVEL: dict[Severity, str] = {
 
 
 def _get_version() -> str:
-    """Return the SkillScan package version, falling back to '0.4.1'."""
+    """Return the SkillScan package version, falling back to '0.4.2'."""
     try:
         from skillscan import __version__
 
         return __version__
     except ImportError:
-        return "0.4.1"
+        return "0.4.2"
 
 
 def _finding_to_sarif_result(finding: Finding, skill_path: str) -> dict[str, Any]:

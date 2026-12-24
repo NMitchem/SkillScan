@@ -1,6 +1,8 @@
 > **SkillScan is retired and its results are not a security verdict.** It reads only SKILL.md and misses code in bundled files ([issue #1](https://github.com/NMitchem/SkillScan/issues/1)). Use NVIDIA SkillSpector or Cisco skill-scanner. [This repository](https://github.com/NMitchem/SkillScan) now compares scanners.
 >
-> From 0.4.1 no command prints PASS, every command exits 2, and `install` refuses without `--force`.
+> From 0.4.1 no command prints PASS and every command exits 2.
+>
+> **Upgrade to 0.4.2 if you use `skillscan install`.** In earlier versions, running `skillscan install .` could delete every other skill you had installed. The command is now disabled.
 
 # SkillScan
 
@@ -247,20 +249,7 @@ Docker Desktop is not available.
 
 ### `skillscan install`
 
-Fetch, scan, and install a skill in one step.
-
-```
-skillscan install <source> [options]
-```
-
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--target <dir>` | Override install directory | auto-detect |
-| `--threshold <float>` | Risk score threshold for pass/fail | `6.0` |
-| `--force` | Install even if the scan fails | `false` |
-| `--no-color` | Disable ANSI color codes | `false` |
-
-Sources can be a local path, a GitHub URL, or a direct HTTP URL to a SKILL.md file.
+Disabled since 0.4.2. It installs nothing and exits 2.
 
 ## Detection Coverage
 
